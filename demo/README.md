@@ -38,22 +38,36 @@ gcloud compute instances create vetted-demo \
 gcloud compute firewall-rules create vetted-demo-http --allow=tcp:80 --target-tags=vetted-demo
 ```
 
-2. Install Docker, start the app and turn on auto-deploy. Data goes in `/var/lib/vetted-demo` on the VM:
+2. Make a deploy key, then install Docker and the app on the VM. The key can only start a redeploy; it cannot open a shell:
 
 ```bash
-gcloud compute ssh vetted-demo --zone=us-central1-a --command="curl -fsSL https://raw.githubusercontent.com/elminson/vetted/main/demo/deploy/install.sh | sudo sh"
+ssh-keygen -t ed25519 -N "" -C vetted-demo-deploy -f ~/.ssh/vetted-demo-deploy
 ```
 
-3. Find the public IP, then open `http://<ip>/docs`:
+```bash
+gcloud compute ssh vetted-demo --zone=us-central1-a --command="curl -fsSL https://raw.githubusercontent.com/elminson/vetted/main/demo/deploy/install.sh | sudo sh -s -- '$(cat ~/.ssh/vetted-demo-deploy.pub)'"
+```
+
+Find the public IP, then open `http://<ip>/docs`:
 
 ```bash
 gcloud compute instances describe vetted-demo --zone=us-central1-a --format="get(networkInterfaces[0].accessConfigs[0].natIP)"
 ```
 
-Every 5 minutes the VM checks for a new image. A merge to `main` that touches the demo or the library builds one, and the VM switches to it within about 5 minutes of the build finishing. The data stays. To deploy right away:
+3. Give GitHub the key and the VM's address. After this, every push to `main` that touches the demo or the library builds a new image and redeploys the VM. The data in `/var/lib/vetted-demo` stays:
 
 ```bash
-gcloud compute ssh vetted-demo --zone=us-central1-a --command="sudo systemctl start vetted-demo-update"
+gh secret set DEMO_SSH_KEY < ~/.ssh/vetted-demo-deploy
 ```
+
+```bash
+gh variable set DEMO_HOST --body 136.116.239.5
+```
+
+```bash
+ssh-keyscan -t ed25519 136.116.239.5 2>/dev/null | gh variable set DEMO_KNOWN_HOSTS
+```
+
+Replace `136.116.239.5` with your VM's IP. If the IP changes, run the last two commands again with the new one.
 
 Free-tier traffic is 1 GB of outbound data per month to North America. The public IP can change if the VM is stopped.

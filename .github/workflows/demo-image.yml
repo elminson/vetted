@@ -7,11 +7,13 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   image:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -31,3 +33,25 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/vetted-demo:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: vars.DEMO_HOST != ''
+    runs-on: ubuntu-latest
+    concurrency: demo-deploy
+    steps:
+      - name: Redeploy the demo VM
+        env:
+          HOST: ${{ vars.DEMO_HOST }}
+          KNOWN_HOSTS: ${{ vars.DEMO_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes "vetted-deploy@$HOST"
+      - name: Check the demo answers
+        env:
+          HOST: ${{ vars.DEMO_HOST }}
+        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "http://$HOST/openapi.json" -o /dev/null
