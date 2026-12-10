@@ -38,10 +38,10 @@ gcloud compute instances create vetted-demo \
 gcloud compute firewall-rules create vetted-demo-http --allow=tcp:80 --target-tags=vetted-demo
 ```
 
-2. Install Docker and start the container. Data goes in `/var/lib/vetted-demo` on the VM:
+2. Install Docker, start the app and turn on auto-deploy. Data goes in `/var/lib/vetted-demo` on the VM:
 
 ```bash
-gcloud compute ssh vetted-demo --zone=us-central1-a --command="sudo apt-get update && sudo apt-get install -y docker.io && sudo docker run -d --name vetted-demo --restart unless-stopped -p 80:8080 -v /var/lib/vetted-demo:/data ghcr.io/elminson/vetted-demo:latest"
+gcloud compute ssh vetted-demo --zone=us-central1-a --command="curl -fsSL https://raw.githubusercontent.com/elminson/vetted/main/demo/deploy/install.sh | sudo sh"
 ```
 
 3. Find the public IP, then open `http://<ip>/docs`:
@@ -50,10 +50,10 @@ gcloud compute ssh vetted-demo --zone=us-central1-a --command="sudo apt-get upda
 gcloud compute instances describe vetted-demo --zone=us-central1-a --format="get(networkInterfaces[0].accessConfigs[0].natIP)"
 ```
 
-To deploy a new version, pull the latest image and replace the container. The data stays on the VM:
+Every 5 minutes the VM checks for a new image. A merge to `main` that touches the demo or the library builds one, and the VM switches to it within about 5 minutes of the build finishing. The data stays. To deploy right away:
 
 ```bash
-gcloud compute ssh vetted-demo --zone=us-central1-a --command="sudo docker pull ghcr.io/elminson/vetted-demo:latest && sudo docker rm -f vetted-demo && sudo docker run -d --name vetted-demo --restart unless-stopped -p 80:8080 -v /var/lib/vetted-demo:/data ghcr.io/elminson/vetted-demo:latest"
+gcloud compute ssh vetted-demo --zone=us-central1-a --command="sudo systemctl start vetted-demo-update"
 ```
 
 Free-tier traffic is 1 GB of outbound data per month to North America. The public IP can change if the VM is stopped.
