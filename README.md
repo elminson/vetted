@@ -1,5 +1,9 @@
 # vetted
 
+[![crates.io](https://img.shields.io/crates/v/vetted.svg)](https://crates.io/crates/vetted)
+[![docs.rs](https://docs.rs/vetted/badge.svg)](https://docs.rs/vetted)
+[![CI](https://github.com/elminson/vetted/actions/workflows/ci.yml/badge.svg)](https://github.com/elminson/vetted/actions/workflows/ci.yml)
+
 FastAPI-style APIs on [axum](https://github.com/tokio-rs/axum). One struct drives request parsing, validation, `422 {"detail": [...]}` errors and the OpenAPI 3.1 spec.
 
 ## Install
