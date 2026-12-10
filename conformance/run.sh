@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the FastAPI reference and the typeroute example, then checks error parity and fuzzes the spec.
+# Starts the FastAPI reference and the vetted example, then checks error parity and fuzzes the spec.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REF_PORT=${REF_PORT:-18011}

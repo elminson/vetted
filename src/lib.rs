@@ -5,7 +5,7 @@
 //! use garde::Validate;
 //! use schemars::JsonSchema;
 //! use serde::{Deserialize, Serialize};
-//! use typeroute::{ApiRouter, Json};
+//! use vetted::{ApiRouter, Json};
 //!
 //! #[derive(Deserialize, Serialize, Validate, JsonSchema)]
 //! struct Item {

@@ -1,4 +1,4 @@
-//! The FastAPI reference app in `conformance/fastapi_ref`, ported to typeroute.
+//! The FastAPI reference app in `conformance/fastapi_ref`, ported to vetted.
 //! Run: `PORT=18010 cargo run --example items`, then open http://127.0.0.1:18010/docs
 
 use axum::{
@@ -9,7 +9,7 @@ use axum::{
 use garde::Validate;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use typeroute::{
+use vetted::{
     ApiRouter, HttpError, Json, Loc, OperationCtx, OperationInput, Path, Query,
     RequestValidationError,
 };

@@ -1,4 +1,4 @@
-# typeroute
+# vetted
 
 FastAPI-style APIs on axum. One struct drives parsing, validation, `422 {"detail": [...]}` errors and the OpenAPI 3.1 spec.
 
@@ -16,7 +16,7 @@ let app = ApiRouter::new("Shop", "1.0")
     .into_router(); // also serves /openapi.json and /docs
 ```
 
-| FastAPI | typeroute |
+| FastAPI | vetted |
 |---|---|
 | `item: Item` (Pydantic) | `Json<Item>`, validated with garde |
 | `q: str \| None = None` | `Query<T>` |

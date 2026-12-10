@@ -1,4 +1,4 @@
-"""Send the same requests to FastAPI and typeroute; fail if status or error locations differ."""
+"""Send the same requests to FastAPI and vetted; fail if status or error locations differ."""
 import json
 import sys
 import urllib.error
@@ -47,7 +47,7 @@ def main(reference, candidate):
         failures += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {method} {path} {body or ''}")
         if not ok:
-            print(f"     fastapi:   {want}\n     typeroute: {got}")
+            print(f"     fastapi: {want}\n     vetted:  {got}")
     print(f"\n{len(CASES) - failures}/{len(CASES)} cases match")
     return 1 if failures else 0
 
