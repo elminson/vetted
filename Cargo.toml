@@ -2,11 +2,15 @@
 name = "vetted"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 description = "FastAPI-style validation, 422 errors and OpenAPI 3.1 for axum, from one type definition"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/elminson/vetted"
+documentation = "https://docs.rs/vetted"
+readme = "README.md"
 keywords = ["axum", "openapi", "validation", "fastapi", "web"]
 categories = ["web-programming::http-server"]
+exclude = [".github/"]
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["json", "query", "matched-path", "tokio", "http1"] }

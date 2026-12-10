@@ -4,11 +4,11 @@ FastAPI-style APIs on [axum](https://github.com/tokio-rs/axum). One struct drive
 
 ## Install
 
-Not on crates.io yet. Add it from GitHub, with the derive crates your types use:
+Add it with the derive crates your types use:
 
 ```toml
 [dependencies]
-vetted = { git = "https://github.com/elminson/vetted" }
+vetted = "0.1"
 axum = "0.8"
 garde = { version = "0.23", features = ["derive"] }
 schemars = { version = "1", features = ["derive"] }
