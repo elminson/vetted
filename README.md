@@ -154,6 +154,10 @@ cargo test
 conformance/run.sh
 ```
 
+## SQLite demo
+
+[`demo/`](demo/README.md) is an items API on vetted and SQLite. It comes with a Dockerfile and steps to deploy it to a free Google Cloud e2-micro.
+
 ## License
 
 Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

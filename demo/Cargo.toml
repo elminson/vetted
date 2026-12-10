@@ -1,0 +1,19 @@
+[package]
+name = "vetted-sqlite-demo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+vetted = { path = ".." }
+axum = "0.8"
+garde = { version = "0.23", features = ["derive"] }
+schemars = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true
