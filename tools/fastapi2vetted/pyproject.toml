@@ -1,6 +1,6 @@
 [project]
 name = "fastapi2vetted"
-version = "0.2.0"
+version = "0.2.1"
 description = "Convert a FastAPI app into a Rust project on vetted (axum), keeping its validation, 422 errors and OpenAPI spec"
 readme = "README.md"
 license = "MIT OR Apache-2.0"
