@@ -10,7 +10,10 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
+from fastapi.security.base import SecurityBase
+
 from .ir import App, Dependency, Header, Route, Struct, camel, rust_ident
+from .security import read_scheme
 from .types import TypeMapper, split_optional, unwrap
 
 METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
@@ -80,6 +83,7 @@ class RouteReader:
         self.types = TypeMapper(app)
         self._handlers: set[str] = set()
         self._deps: dict[object, Dependency] = {}
+        self._schemes: dict[int, str] = {}
 
     def read(self, fastapi_app: FastAPI) -> App:
         builtin = {fastapi_app.openapi_url, fastapi_app.docs_url, fastapi_app.redoc_url,
@@ -139,21 +143,40 @@ class RouteReader:
             call = sub.call
             if call is None:
                 continue
-            if inspect.isclass(call):
-                notes.append(f"class dependency `{call.__name__}` is not converted; port it as an extractor.")
+            if isinstance(call, SecurityBase):
+                struct = self.scheme(call, sub.name)
+                if struct is None:
+                    notes.append(f"`{type(call).__name__}` security dependency is not converted; write an extractor for it.")
+                elif not any(arg.endswith(f": {struct}") for arg in args):
+                    args.append(f"{rust_ident(sub.name or 'credential')}: {struct}")
                 continue
-            if not inspect.isfunction(call) and not inspect.ismethod(call):
-                notes.append(f"`{type(call).__name__}` security dependency is not converted; write an extractor for its header.")
+            if not inspect.isfunction(call) and not inspect.ismethod(call) and not inspect.isclass(call):
+                notes.append(f"`{type(call).__name__}` dependency is not converted; port it as an extractor.")
                 continue
             dep = self._deps.get(call)
             if dep is None:
+                library = inspect.isclass(call) and call.__module__.split(".")[0] in ("fastapi", "starlette")
                 dep = Dependency(call.__name__, camel(call.__name__) if sub.header_params else "",
-                                 self._headers(sub), source_of(call))
+                                 self._headers(sub), "" if library else source_of(call))
                 self._deps[call] = dep
                 self.app.dependencies.append(dep)
-            if dep.struct:
+            if dep.struct and not any(arg.endswith(f": {dep.struct}") for arg in args):
                 args.append(f"{rust_ident(sub.name or call.__name__)}: {dep.struct}")
         return args
+
+    def scheme(self, call, name: str | None) -> str | None:
+        """The extractor struct for a security object, generated once per object."""
+        if id(call) not in self._schemes:
+            taken = {s.name for s in self.app.structs} | {d.struct for d in self.app.dependencies}
+            struct = camel(name or type(call).__name__)
+            while struct in taken or struct in self._schemes.values():
+                struct += "Credential"
+            scheme = read_scheme(call, struct)
+            if scheme is None:
+                return None
+            self.app.schemes.append(scheme)
+            self._schemes[id(call)] = struct
+        return self._schemes[id(call)]
 
     def _headers(self, dependant: Dependant) -> list[Header]:
         return [Header(rust_ident(p.name), p.alias.lower(), p.field_info.is_required()) for p in dependant.header_params]
@@ -186,9 +209,14 @@ class RouteReader:
         body = flat.body_params
         if not body:
             return []
-        if any(isinstance(p.field_info, (params.Form, params.File)) for p in body):
-            notes.append("form and file uploads are not converted; read them with `axum::extract::Multipart`.")
+        if any(isinstance(p.field_info, params.File) for p in body):
+            notes.append("file uploads are not converted; read them with `axum::extract::Multipart`.")
             return []
+        if all(isinstance(p.field_info, params.Form) for p in body):
+            name = self._struct_name(camel(handler) + "Form")
+            fields = [self.types.field(p.name, p.alias, p.field_info.annotation, p.field_info, name) for p in body]
+            self.app.structs.append(Struct(name=name, fields=fields, input=True))
+            return [f"Form(form): Form<{name}>"]
         single = body[0]
         annotation, _ = unwrap(single.field_info.annotation)
         embed = getattr(single.field_info, "embed", False)

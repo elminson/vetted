@@ -52,7 +52,7 @@ def porting_md(app: App) -> str:
                     "",
                 ]
             else:
-                lines += ["Its query parameters are already fields of each handler's `Query` struct.", ""]
+                lines += ["Its parameters are already fields of each handler's `Query` or `Form` struct.", ""]
             lines += python_block(dep.source)
 
     if app.notes:

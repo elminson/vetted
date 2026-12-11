@@ -107,3 +107,4 @@ class App:
     dependencies: list[Dependency] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     garde_features: set[str] = field(default_factory=set)
+    schemes: list = field(default_factory=list)

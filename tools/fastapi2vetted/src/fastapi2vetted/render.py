@@ -5,10 +5,12 @@ import json
 import re
 
 from .ir import App, Dependency, Enum, Route, Struct
+from .security import uses_query_keys
 
 
 def cargo_toml(app: App, crate: str, vetted: str) -> str:
     features = ", ".join(json.dumps(f) for f in ["derive", *sorted(app.garde_features)])
+    extra = 'serde_urlencoded = "0.7"\n' if uses_query_keys(app.schemes) else ""
     return f"""[package]
 name = "{crate}"
 version = "0.1.0"
@@ -21,13 +23,14 @@ schemars = {{ version = "1", features = ["derive"] }}
 serde = {{ version = "1", features = ["derive"] }}
 reqwest = {{ version = "0.13", default-features = false }}
 serde_json = "1"
-tokio = {{ version = "1", features = ["rt-multi-thread", "macros", "net"] }}
+{extra}tokio = {{ version = "1", features = ["rt-multi-thread", "macros", "net"] }}
 vetted = {vetted}
 """
 
 
 def main_rs(app: App) -> str:
     mods = ["mod deps;"] if any(d.struct for d in app.dependencies) else []
+    mods += ["mod security;"] if app.schemes else []
     routes = ["        .routes(vetted::routes![", *(f"            handlers::{r.handler}," for r in app.routes), "        ])"]
     return "\n".join([
         f"//! {app.title}, generated from `{app.target}` by fastapi2vetted.",
@@ -111,7 +114,7 @@ def handlers_rs(app: App) -> str:
     names = {s.name for s in app.structs} | {e.name for e in app.enums}
     used_models = sorted(n for n in names if re.search(rf"\b{n}\b", text))
     used_deps = sorted(d.struct for d in app.dependencies if d.struct and re.search(rf"\b{d.struct}\b", text))
-    extractors = [x for x in ("Json", "Path", "Query") if x == "Json" or f"{x}(" in text]
+    extractors = [x for x in ("Form", "Json", "Path", "Query") if x == "Json" or f"{x}(" in text]
     methods = [m.lower() for m in ("DELETE", "GET", "PATCH", "POST", "PUT") if any(r.method == m for r in app.routes)]
     lines = [
         "//! One handler per FastAPI route. Each answers 501 until its logic is ported (see PORTING.md);",
@@ -126,6 +129,9 @@ def handlers_rs(app: App) -> str:
         lines.append(f"use crate::deps::{brace(used_deps)};")
     if used_models:
         lines.append(f"use crate::models::{brace(used_models)};")
+    used_schemes = sorted(s.struct for s in app.schemes if re.search(rf"\b{s.struct}\b", text))
+    if used_schemes:
+        lines.append(f"use crate::security::{brace(used_schemes)};")
     lines += [
         "",
         "fn not_ported() -> HttpError {",

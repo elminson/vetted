@@ -53,4 +53,6 @@ Outside `serve`, set `FASTAPI_UPSTREAM=http://host:port` to make the Rust app fo
 
 ## Not converted
 
-Websockets, mounts, form and file uploads, cookies, security schemes such as `OAuth2PasswordBearer`, and constraints on path parameters. Each one found is listed in `PORTING.md`.
+Websockets, mounts, file uploads, cookie parameters, and constraints on path parameters. Each one found is listed in `PORTING.md`.
+
+Security schemes (`OAuth2PasswordBearer`, `HTTPBearer`, `APIKeyHeader`, `APIKeyQuery`, `APIKeyCookie`) become extractors in `src/security.rs` that fail with FastAPI's exact status, detail and `WWW-Authenticate` header. `Form()` fields and `OAuth2PasswordRequestForm` become a `Form<T>` struct.

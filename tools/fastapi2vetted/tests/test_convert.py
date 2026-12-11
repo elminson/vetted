@@ -85,7 +85,7 @@ def test_sample_routes(sample):
     assert '#[get("/shops/{shop_id}/orders/{order_id}", responses(404 = "Order not found"))]' in handlers
     assert '#[put("/orders/{order_id}", responses(409 = "Version conflict"))]' in handlers
     assert '#[delete("/orders/{order_id}")]' in handlers
-    assert "use vetted::{HttpError, Json, Path, Query, delete, get, post, put};" in handlers
+    assert "use vetted::{Form, HttpError, Json, Path, Query, delete, get, post, put};" in handlers
     assert 'features = ["derive", "regex"]' in files["Cargo.toml"]
 
 
@@ -93,7 +93,28 @@ def test_sample_includes_router_routes_with_their_prefix(sample):
     _, files = sample
     assert '#[get("/api/v2/reports/{report_id}")]\npub async fn read_report(' in files["src/handlers.rs"]
     assert "handlers::read_report," in files["src/main.rs"]
-    assert "class dependency `Pagination` is not converted" in files["PORTING.md"]
+    assert "### [ ] `Pagination` → inline into the handlers that use it" in files["PORTING.md"]
+    assert "pub page: i64," in files["src/models.rs"]
+
+
+def test_sample_shared_dependency_is_one_argument(sample):
+    _, files = sample
+    handlers = files["src/handlers.rs"]
+    audit = handlers[handlers.index("pub async fn audit_order("):]
+    audit = audit[:audit.index(") ->")]
+    assert audit.count("ApiKey") == 1
+
+
+def test_sample_security_and_forms(sample):
+    _, files = sample
+    security, handlers = files["src/security.rs"], files["src/handlers.rs"]
+    assert "pub struct Token(pub String);" in security
+    assert "pub struct ApiKeyCredential(pub Option<String>);" in security or "(pub Option<String>);" in security
+    for helper in ("fn oauth2_token(", "fn http_bearer(", "fn api_key_query(", "fn api_key_cookie(", "fn rejection("):
+        assert helper in security
+    assert 'rejection(401, "Not authenticated", Some("Bearer"))' in security
+    assert "Form(form): Form<LoginForm>" in handlers
+    assert 'serde_urlencoded = "0.7"' in files["Cargo.toml"]
 
 
 def test_sample_reports_what_it_skips(sample):
