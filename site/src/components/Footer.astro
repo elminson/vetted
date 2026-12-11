@@ -1,0 +1,61 @@
+---
+import { links } from "../data";
+
+const out: [string, string][] = [
+  ["crates.io", links.crates],
+  ["PyPI", links.pypi],
+  ["docs.rs", links.docs],
+  ["GitHub", links.github],
+  ["Agent guide", links.guide],
+];
+---
+
+<footer class="grid">
+  <p class="mark">vetted</p>
+  <ul>
+    {out.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+  </ul>
+  <p class="license">MIT or Apache-2.0</p>
+</footer>
+
+<style>
+  footer {
+    border-top: var(--rule);
+    margin-inline: var(--gutter);
+    padding-inline: 0;
+    padding-block: 56px 48px;
+    row-gap: 32px;
+    align-items: end;
+  }
+  .mark {
+    grid-column: 1 / 5;
+    font-size: clamp(64px, 9vw, 140px);
+    font-weight: 800;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    font-variation-settings: "wdth" 75;
+  }
+  ul {
+    grid-column: 5 / 11;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    font-weight: 700;
+  }
+  .license {
+    grid-column: 11 / 13;
+    text-align: right;
+    font-size: 15px;
+  }
+  @media (max-width: 860px) {
+    .mark,
+    ul,
+    .license {
+      grid-column: 1 / -1;
+      text-align: left;
+    }
+  }
+</style>

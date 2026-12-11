@@ -1,0 +1,136 @@
+:root {
+  --ink: #111111;
+  --paper: #ffffff;
+  --field: #ffd43b;
+  --ghost: #b9b9b4;
+  --quiet: #5c5c58;
+  --ghost-figure: #6b6b66;
+  --terminal-dim: #9a9a95;
+  --terminal-out: #c9c9c4;
+  --ink-hover: #333333;
+  --rule: 3px solid var(--ink);
+  --hair: 1px solid #d9d9d4;
+  --gutter: clamp(20px, 3.4vw, 48px);
+  --sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: var(--ink) var(--paper);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 18px/1.5 var(--sans);
+  font-variation-settings: "wdth" 100;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--ink);
+}
+
+::selection {
+  background: var(--field);
+  color: var(--ink);
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: var(--field);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+
+p code {
+  white-space: nowrap;
+}
+
+pre {
+  margin: 0;
+  white-space: pre;
+  overflow-x: auto;
+  font-variant-ligatures: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  padding-inline: var(--gutter);
+}
+
+section {
+  border-top: var(--rule);
+  margin-inline: var(--gutter);
+  padding-block: clamp(56px, 8vw, 112px);
+}
+
+section > .grid {
+  padding-inline: 0;
+}
+
+.section-title {
+  grid-column: 1 / 5;
+  font-size: clamp(32px, 3.6vw, 52px);
+  line-height: 1;
+}
+
+@media (max-width: 860px) {
+  .grid {
+    column-gap: 16px;
+  }
+  .section-title {
+    grid-column: 1 / -1;
+    margin-bottom: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

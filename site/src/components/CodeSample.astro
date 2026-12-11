@@ -1,0 +1,123 @@
+---
+const rust = `use garde::Validate;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use vetted::{get, post, ApiRouter, HttpError, Json, Path};
+
+#[derive(Deserialize, Validate, JsonSchema)]
+struct NewItem {
+    #[garde(length(min = 1, max = 50))]
+    name: String,
+    #[garde(custom(positive))]
+    price: f64,
+}
+
+fn positive(value: &f64, _: &()) -> garde::Result {
+    if *value > 0.0 { Ok(()) } else { Err(garde::Error::new("Input should be greater than 0")) }
+}
+
+#[post("/items")]
+async fn create_item(Json(new): Json<NewItem>) -> Json<Item> { ... }
+
+#[get("/items/{id}", responses(404 = "Item not found"))]
+async fn read_item(Path(id): Path<i64>) -> Result<Json<Item>, HttpError> { ... }
+
+let app = ApiRouter::new("Shop", "1.0")
+    .routes(vetted::routes![create_item, read_item])
+    .into_router();`;
+
+const response = `HTTP/1.1 422 Unprocessable Entity
+
+{
+  "detail": [
+    {
+      "loc": ["body", "name"],
+      "msg": "length is lower than 1",
+      "type": "value_error"
+    },
+    {
+      "loc": ["body", "price"],
+      "msg": "Input should be greater than 0",
+      "type": "value_error"
+    }
+  ]
+}`;
+---
+
+<section id="code" aria-labelledby="code-title">
+  <div class="grid">
+    <h2 id="code-title" class="section-title">Code</h2>
+    <figure class="source">
+      <figcaption>main.rs</figcaption>
+      <pre><code>{rust}</code></pre>
+    </figure>
+    <figure class="reply">
+      <figcaption>{'POST /items {"name": "", "price": -1}'}</figcaption>
+      <pre><code>{response}</code></pre>
+    </figure>
+    <p class="after">
+      Interactive docs at <code>/docs</code>, the OpenAPI 3.1 spec at <code>/openapi.json</code>. Every{" "}
+      <code>#[garde]</code> rule is checked on each request and written into the spec.
+    </p>
+  </div>
+</section>
+
+<style>
+  figure {
+    margin: 0;
+    min-width: 0;
+  }
+  figcaption {
+    font-size: 14px;
+    font-weight: 700;
+    padding-bottom: 10px;
+    border-bottom: var(--rule);
+  }
+  pre {
+    padding-top: 20px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .source {
+    grid-column: 5 / 13;
+    grid-row: 1 / 3;
+  }
+  .reply {
+    grid-column: 1 / 5;
+    grid-row: 2;
+    align-self: start;
+    margin-top: 48px;
+    margin-right: 24px;
+  }
+  .reply pre {
+    font-size: 12.5px;
+  }
+  .section-title {
+    grid-row: 1;
+  }
+  .reply pre {
+    border: var(--rule);
+    border-top: 0;
+    padding: 20px;
+    margin-top: 0;
+  }
+  .after {
+    grid-column: 5 / 13;
+    margin-top: 40px;
+    font-size: 18px;
+  }
+  @media (max-width: 860px) {
+    .source,
+    .reply,
+    .after {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+    .reply {
+      margin: 40px 0 0;
+    }
+    pre {
+      font-size: 12.5px;
+    }
+  }
+</style>

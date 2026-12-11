@@ -1,0 +1,86 @@
+---
+import { steps } from "../data";
+---
+
+<section id="migrate" aria-labelledby="migrate-title">
+  <div class="grid">
+    <h2 id="migrate-title" class="section-title">Migrate</h2>
+    <ol class="steps">
+      {
+        steps.map((step, i) => (
+          <li id={step.name.toLowerCase()}>
+            <span class="index">{i + 1}</span>
+            <h3>{step.name}</h3>
+            <p>{step.note}</p>
+            <pre class="terminal"><code><span class="prompt">$ </span>{step.command}{"\n"}{step.output.map((line) => <span class="out">{line}{"\n"}</span>)}</code></pre>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .steps {
+    grid-column: 5 / 13;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 24px;
+    row-gap: 12px;
+    padding-block: 32px;
+    border-top: var(--hair);
+  }
+  li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .index {
+    grid-row: 1 / 4;
+    font-size: 88px;
+    font-weight: 800;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    font-variation-settings: "wdth" 75;
+  }
+  h3 {
+    font-size: 28px;
+    line-height: 1.1;
+  }
+  .terminal {
+    margin-top: 8px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 20px 24px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .prompt {
+    color: var(--terminal-dim);
+  }
+  .out {
+    color: var(--terminal-out);
+  }
+  @media (max-width: 860px) {
+    .steps {
+      grid-column: 1 / -1;
+    }
+    li {
+      grid-template-columns: 56px minmax(0, 1fr);
+      column-gap: 16px;
+    }
+    .index {
+      font-size: 56px;
+    }
+    .terminal {
+      grid-column: 1 / -1;
+      font-size: 13px;
+    }
+  }
+</style>

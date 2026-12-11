@@ -1,0 +1,113 @@
+---
+import { links } from "../data";
+
+const facts: [string, string][] = [
+  ["Handlers ported", "23 of 23"],
+  ["Ported on the first try", "22"],
+  ["Rust written", "about 2,200 lines"],
+  ["Claude Code cost", "about $30 at API prices"],
+  ["Template tests, FastAPI off", "58 of 58 pass"],
+  ["Memory, one worker", "108 MB → 10 MB"],
+];
+---
+
+<section id="showcase" aria-labelledby="showcase-title">
+  <div class="grid">
+    <h2 id="showcase-title" class="section-title">A real app</h2>
+    <div class="body">
+      <p class="lead">
+        The backend of <a href={links.template}>full-stack-fastapi-template</a>, FastAPI's own starter: users, JWT login,
+        password recovery and items in Postgres. Converted and ported by fastapi2vetted, then checked with the template's
+        own tests.
+      </p>
+      <dl>
+        {
+          facts.map(([term, value]) => (
+            <div>
+              <dt>{term}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <pre class="run"><code><span class="dim">tests/api/routes/test_items.py </span>...........
+<span class="dim">tests/api/routes/test_login.py </span>.........
+<span class="dim">tests/api/routes/test_private.py </span>.
+<span class="dim">tests/api/routes/test_users.py </span>...........................
+<span class="dim">tests/crud/test_user.py </span>..........
+<strong>58 passed</strong></code></pre>
+      <a class="more" href={links.showcase}>Read the code and run it</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .body {
+    grid-column: 5 / 13;
+    display: grid;
+    gap: 40px;
+  }
+  .lead {
+    font-size: clamp(20px, 1.8vw, 26px);
+    line-height: 1.35;
+    font-weight: 500;
+    max-width: 40ch;
+  }
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    border-top: var(--rule);
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 14px;
+    border-bottom: var(--hair);
+  }
+  dt {
+    color: var(--quiet);
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+  }
+  .run {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 20px 24px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .dim {
+    color: var(--terminal-dim);
+  }
+  .run strong {
+    color: var(--paper);
+  }
+  .more {
+    justify-self: start;
+    font-weight: 700;
+  }
+  @media (max-width: 860px) {
+    .body {
+      grid-column: 1 / -1;
+    }
+    dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    dl div {
+      flex-direction: column;
+      gap: 2px;
+    }
+    dd {
+      text-align: left;
+    }
+    .run {
+      font-size: 12px;
+    }
+  }
+</style>

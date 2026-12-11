@@ -1,0 +1,192 @@
+---
+import { benches, fmt, ratio } from "../data";
+
+const max = Math.max(...benches.flatMap((b) => b.rows.map((r) => r.vetted)));
+---
+
+<section id="numbers" aria-labelledby="numbers-title">
+  <div class="grid">
+    <h2 id="numbers-title" class="section-title">Numbers</h2>
+    <div class="benches">
+      {
+        benches.map((bench) => {
+          return (
+            <figure>
+              <figcaption>
+                <h3>{bench.title}</h3>
+                <span>
+                  {bench.setup}. Requests per second. <a href={bench.source}>{bench.sourceLabel}</a>
+                </span>
+              </figcaption>
+              <div class="legend" aria-hidden="true">
+                <span class="key ghost">FastAPI</span>
+                <span class="key">vetted</span>
+              </div>
+              <ul>
+                {bench.rows.map((row) => (
+                  <li style={`--fastapi:${(row.fastapi / max) * 100}%;--vetted:${(row.vetted / max) * 100}%`}>
+                    <code>{row.label}</code>
+                    <span class="track" aria-hidden="true">
+                      <span class="bar ghost" />
+                      <span class="bar" />
+                    </span>
+                    <span class="values">
+                      <span class="ghost-value">{fmt(row.fastapi)}</span>
+                      <strong>{fmt(row.vetted)}</strong>
+                    </span>
+                    <span class="ratio">{ratio(row) < 1.5 ? "≈" : `${Math.round(ratio(row))}×`}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="memory">
+                Memory: <span class="ghost-value">{bench.memory[0]} MB</span> <strong>{bench.memory[1]} MB</strong>
+              </p>
+            </figure>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .benches {
+    grid-column: 5 / 13;
+    display: grid;
+    gap: 72px;
+  }
+  figure {
+    margin: 0;
+  }
+  figcaption {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+  h3 {
+    font-size: 28px;
+  }
+  figcaption span,
+  .memory {
+    color: var(--quiet);
+    font-size: 16px;
+  }
+  .legend {
+    display: flex;
+    gap: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .key::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    vertical-align: -1px;
+    background: var(--ink);
+  }
+  .key.ghost::before {
+    background: var(--ghost);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--rule);
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 9.5rem 3.5rem;
+    align-items: center;
+    column-gap: 20px;
+    padding-block: 14px;
+    border-bottom: var(--hair);
+  }
+  li code {
+    font-size: 14px;
+  }
+  .track {
+    position: relative;
+    height: 20px;
+  }
+  .bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--vetted);
+    background: var(--ink);
+    transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .bar.ghost {
+    width: var(--fastapi);
+    background: var(--ghost);
+    z-index: 1;
+  }
+  :global(.armed) .bar:not(.ghost) {
+    width: var(--fastapi);
+  }
+  .values {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .ghost-value {
+    color: var(--ghost-figure);
+  }
+  .ratio {
+    font-size: 24px;
+    font-weight: 800;
+    text-align: right;
+    letter-spacing: -0.03em;
+  }
+  .memory {
+    margin-top: 14px;
+  }
+  .memory strong {
+    color: var(--ink);
+  }
+  @media (max-width: 860px) {
+    .benches {
+      grid-column: 1 / -1;
+    }
+    li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 8px;
+    }
+    .track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .values {
+      grid-row: 3;
+      justify-content: flex-start;
+    }
+    .ratio {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+</style>
+
+<script>
+  const section = document.getElementById("numbers");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (section && !still && "IntersectionObserver" in window) {
+    const rect = section.getBoundingClientRect();
+    if (rect.top > window.innerHeight) {
+      section.classList.add("armed");
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            section.classList.remove("armed");
+            observer.disconnect();
+          }
+        },
+        { threshold: 0.25 },
+      );
+      observer.observe(section);
+    }
+  }
+</script>
