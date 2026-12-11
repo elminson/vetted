@@ -83,8 +83,9 @@ class ClaudeError(Exception):
     """Claude Code could not run at all (not logged in, no network), as opposed to a port that fails its check."""
 
 
-def ask_claude(prompt: str, project: Path, app_dir: Path, session: str | None, model: str | None) -> str | None:
-    """Runs one Claude Code turn in the project; returns the session id to continue it."""
+def ask_claude(prompt: str, project: Path, app_dir: Path, session: str | None,
+               model: str | None) -> tuple[str | None, float]:
+    """Runs one Claude Code turn in the project; returns the session id to continue it and the turn's cost."""
     command = ["claude", "-p", "--output-format", "json", "--permission-mode", "acceptEdits",
                "--allowedTools", TOOLS, "--add-dir", str(app_dir)]
     if session:
@@ -100,7 +101,7 @@ def ask_claude(prompt: str, project: Path, app_dir: Path, session: str | None, m
         raise ClaudeError(tail(done.stderr or done.stdout, 5) or f"exit code {done.returncode}") from None
     if answer.get("is_error") and answer.get("terminal_reason") == "api_error":
         raise ClaudeError(answer.get("result") or "API error")
-    return answer.get("session_id") or session
+    return answer.get("session_id") or session, float(answer.get("total_cost_usd") or 0)
 
 
 def verify(project: Path, name: str, args) -> Result:
@@ -114,13 +115,15 @@ def verify(project: Path, name: str, args) -> Result:
     return run_check(project, args.check, args.target, args.app_dir)
 
 
-def port_one(project: Path, name: str, args) -> bool:
+def port_one(project: Path, name: str, args, costs: dict[str, float]) -> bool:
+    """Ports one handler, adding what each Claude Code turn cost to `costs[name]`."""
     saved = snapshot(project)
     session, prompt = None, PROMPT.format(name=name, app_dir=Path(args.app_dir).resolve(), guide=GUIDE)
     for attempt in range(1, args.attempts + 1):
         print(f"  attempt {attempt}/{args.attempts}...", flush=True)
         try:
-            session = ask_claude(prompt, project, Path(args.app_dir).resolve(), session, args.model)
+            session, cost = ask_claude(prompt, project, Path(args.app_dir).resolve(), session, args.model)
+            costs[name] = costs.get(name, 0) + cost
             result = verify(project, name, args)
         except (ClaudeError, KeyboardInterrupt, SystemExit):
             restore(project, saved)
@@ -171,25 +174,33 @@ def main(argv: list[str]) -> int:
         print("No --check given: each port is only built, not compared with FastAPI.", flush=True)
 
     signal.signal(signal.SIGTERM, shut_down)
-    ported, failed = [], []
-    for index, name in enumerate(todo, 1):
-        print(f"[{index}/{len(todo)}] {name}", flush=True)
-        try:
-            done = port_one(project, name, args)
-        except ClaudeError as error:
-            print(f"Claude Code could not run: {error}\nFix that (for example run `claude` and /login), then run this again.",
-                  file=sys.stderr)
-            return 1
-        (ported if done else failed).append(name)
-        print(f"  {'ported' if done else 'not ported; changes undone'}", flush=True)
+    ported, failed, costs = [], [], {}
+    try:
+        for index, name in enumerate(todo, 1):
+            print(f"[{index}/{len(todo)}] {name}", flush=True)
+            try:
+                done = port_one(project, name, args, costs)
+            except ClaudeError as error:
+                print(f"Claude Code could not run: {error}\nFix that (for example run `claude` and /login), then run this again.",
+                      file=sys.stderr)
+                return 1
+            (ported if done else failed).append(name)
+            print(f"  {'ported' if done else 'not ported; changes undone'} · {dollars(costs.get(name, 0))}", flush=True)
+    finally:
+        if costs:
+            print(f"\nClaude Code cost: {dollars(sum(costs.values()))} at API prices.", flush=True)
 
-    print(f"\nPorted {len(ported)} of {len(todo)}." + (f" Not ported: {', '.join(failed)}." if failed else ""))
+    print(f"Ported {len(ported)} of {len(todo)}." + (f" Not ported: {', '.join(failed)}." if failed else ""))
     if not pending(project) and args.check:
         alone = run_check(project, args.check, args.target, args.app_dir, with_fastapi=False)
         print("The check passes with FastAPI off: the app runs entirely in Rust." if alone.ok
               else f"Every handler is ported, but the check fails with FastAPI off:\n{alone.output}")
         return 0 if alone.ok else 1
     return 0 if not failed else 1
+
+
+def dollars(amount: float) -> str:
+    return f"${amount:,.2f}"
 
 
 def verify_baseline(project: Path, args) -> Result:

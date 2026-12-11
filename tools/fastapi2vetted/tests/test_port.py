@@ -35,7 +35,7 @@ handlers = pathlib.Path("src/handlers.rs")
 for old, new in plan.pop(0) if plan else []:
     handlers.write_text(handlers.read_text().replace(old, new))
 pathlib.Path(os.environ["FAKE_PLAN"]).write_text(json.dumps(plan))
-print(json.dumps({{"session_id": "s-1", "is_error": False}}))
+print(json.dumps({{"session_id": "s-1", "is_error": False, "total_cost_usd": 0.75}}))
 """
 
 CHECK = textwrap.dedent("""\
@@ -102,9 +102,12 @@ def test_ports_a_handler_that_passes_the_check(project):
     assert "### [x] `GET /items/{item_id}` → `read_item`" in (project / "PORTING.md").read_text()
 
 
-def test_retries_with_the_failure_then_succeeds(project):
+def test_retries_with_the_failure_then_succeeds(project, capsys):
     assert run_port(project, [[[STUB, WRONG]], [[WRONG, PORTED]]]) == 0
     assert calls() == ["first", "retry"]
+    out = capsys.readouterr().out
+    assert "  ported · $1.50" in out
+    assert "Claude Code cost: $1.50 at API prices." in out
     assert pending(project) == ["create_item", "my_items"]
 
 
