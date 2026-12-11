@@ -116,14 +116,27 @@ Import `Json`, `Query`, `Path` and `Form` from `vetted`, **not** from `axum`. Th
 - `vetted::Json<T>` → 200 with `T`'s schema
 - `Result<vetted::Json<T>, vetted::HttpError>` → 200, or the error's status with `{"detail": "..."}`
 - `()` → empty 200
-- `axum::response::Response` → anything (e.g. 201 or 204), documented as 200 with no schema
+- `vetted::Created<T>` → 201, `vetted::Accepted<T>` → 202, `vetted::Status<CODE, T>` → `CODE` (e.g. `Status<203, Json<T>>`), each documented under that status with `T`'s schema
+- `vetted::NoContent` → 204 with an empty body
+- `(StatusCode, T)` or a bare `StatusCode` → status picked at run time, documented as the `default` response
+- `String` / `&'static str` → 200 `text/plain`
+- `axum::response::Response` → anything, documented as 200 with no schema
+- `impl IntoResponse + vetted::OperationOutput` → whatever the concrete type documents
 
-A tuple like `(StatusCode, Json<T>)` does **not** compile. Return `Response` when you need another success code:
+All of these also work inside `Result<_, HttpError>`:
 
 ```rust
-use axum::response::{IntoResponse, Response};
-async fn create(Json(new): Json<NewItem>) -> Response {
-    (StatusCode::CREATED, Json(Item { id: 1, name: new.name, price: new.price })).into_response()
+use vetted::{Created, NoContent};
+
+async fn create(Json(new): Json<NewItem>) -> Created<Json<Item>> {
+    Created(Json(Item { id: 1, name: new.name, price: new.price }))
+}
+
+async fn delete(Path(id): Path<i64>) -> Result<NoContent, HttpError> {
+    if id != 1 {
+        return Err(HttpError::new(StatusCode::NOT_FOUND, "Item not found"));
+    }
+    Ok(NoContent)
 }
 ```
 
@@ -234,7 +247,7 @@ For tests without a running server, call the router directly with `tower::Servic
 
 | Error | Fix |
 |---|---|
-| `the trait bound ... OperationHandler<_, _> is not satisfied` | An argument or return type isn't supported: use the vetted extractors, return `Json`/`Result`/`Response`/`()`, or implement `OperationInput` for the custom extractor |
+| `the trait bound ... OperationHandler<_, _> is not satisfied` | An argument or return type isn't supported: use the vetted extractors, return `Json`/`Created`/`NoContent`/`Status`/`Result`/`Response`/`()`, or implement `OperationInput` for the custom extractor |
 | `... Validate is not implemented` | Missing `#[derive(Validate)]` on a body/query struct |
 | garde derive error about a field | That field has no `#[garde(...)]`: add a rule or `#[garde(skip)]` |
 | `email`/`pattern` rule not found | `cargo add garde --features derive,email,regex` |

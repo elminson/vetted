@@ -8,13 +8,18 @@ pub use handler::OperationHandler;
 
 use std::collections::BTreeMap;
 
-use axum::{extract::State, http::HeaderMap, response::Response};
+use axum::{
+    extract::State,
+    http::{HeaderMap, StatusCode},
+    response::Response,
+};
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Value, json};
 
 use crate::{
     error::HttpError,
     extract::{Form, Json, Path, Query},
+    response::{Accepted, Created, NoContent, Status},
 };
 
 /// The operation being described, plus the schema generators shared by the whole API.
@@ -66,6 +71,19 @@ impl OperationCtx<'_> {
             entry["content"] = json!({ "application/json": { "schema": schema } });
         }
         self.op.responses.insert(status.to_string(), entry);
+    }
+
+    /// Describes response `T`, then files the 200 entry it wrote under `status` instead.
+    /// An entry already at 200 (e.g. from the `Ok` side of a `Result`) is kept.
+    fn response_as<T: OperationOutput>(&mut self, status: &str, description: &str) {
+        let earlier = self.op.responses.remove("200");
+        T::describe(self);
+        let mut entry = self.op.responses.remove("200").unwrap_or_else(|| json!({}));
+        if let Some(earlier) = earlier {
+            self.op.responses.insert("200".into(), earlier);
+        }
+        entry["description"] = description.into();
+        self.op.responses.insert(status.into(), entry);
     }
 
     /// Adds every property of an object schema as a parameter in `location`.
@@ -173,5 +191,73 @@ impl OperationOutput for Response {
 impl OperationOutput for () {
     fn describe(ctx: &mut OperationCtx<'_>) {
         ctx.response(200, "Successful Response", None);
+    }
+}
+
+impl<const CODE: u16, T: OperationOutput> OperationOutput for Status<CODE, T> {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        let description = if (200..300).contains(&CODE) {
+            "Successful Response"
+        } else {
+            StatusCode::from_u16(CODE)
+                .ok()
+                .and_then(|s| s.canonical_reason())
+                .unwrap_or("Response")
+        };
+        ctx.response_as::<T>(&CODE.to_string(), description);
+    }
+}
+
+impl<T: OperationOutput> OperationOutput for Created<T> {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        Status::<201, T>::describe(ctx);
+    }
+}
+
+impl<T: OperationOutput> OperationOutput for Accepted<T> {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        Status::<202, T>::describe(ctx);
+    }
+}
+
+impl OperationOutput for NoContent {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        ctx.response(204, "Successful Response", None);
+    }
+}
+
+/// The status is only known at run time, so the response is documented as `default`.
+impl<T: OperationOutput> OperationOutput for (StatusCode, T) {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        ctx.response_as::<T>("default", "Response");
+    }
+}
+
+/// A bare status: documented as `default`, with no body.
+impl OperationOutput for StatusCode {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        ctx.op
+            .responses
+            .insert("default".into(), json!({ "description": "Response" }));
+    }
+}
+
+fn text_response(ctx: &mut OperationCtx<'_>) {
+    let entry = json!({
+        "description": "Successful Response",
+        "content": { "text/plain": { "schema": { "type": "string" } } },
+    });
+    ctx.op.responses.insert("200".into(), entry);
+}
+
+impl OperationOutput for String {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        text_response(ctx);
+    }
+}
+
+impl OperationOutput for &'static str {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        text_response(ctx);
     }
 }
