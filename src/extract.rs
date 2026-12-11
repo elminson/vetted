@@ -22,6 +22,10 @@ pub struct Json<T>(pub T);
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Query<T>(pub T);
 
+/// URL-encoded form body (`application/x-www-form-urlencoded`), deserialized then validated with garde.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Form<T>(pub T);
+
 /// Path parameters. A single value takes its name from the route template.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Path<T>(pub T);
@@ -88,6 +92,27 @@ where
         let value: T = serde_path_to_error::deserialize(de)
             .map_err(|err| RequestValidationError::from_serde("query", &err))?;
         validated("query", value).map(Query)
+    }
+}
+
+impl<T, S> FromRequest<S> for Form<T>
+where
+    T: DeserializeOwned + Validate,
+    T::Context: Default,
+    S: Send + Sync,
+{
+    type Rejection = Response;
+
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        let bytes = Bytes::from_request(req, state)
+            .await
+            .map_err(IntoResponse::into_response)?;
+        let de = serde_urlencoded::Deserializer::new(form_urlencoded::parse(&bytes));
+        let value: T = serde_path_to_error::deserialize(de)
+            .map_err(|err| RequestValidationError::from_serde("body", &err).into_response())?;
+        validated("body", value)
+            .map(Form)
+            .map_err(IntoResponse::into_response)
     }
 }
 

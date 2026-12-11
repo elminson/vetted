@@ -147,6 +147,7 @@ impl OperationInput for CurrentUser {
 |---|---|
 | `item: Item` (Pydantic body) | `Json<Item>` |
 | `q: str \| None = None` | `Query<T>` |
+| `Form()` fields | `Form<T>` |
 | `item_id: int` | `Path<i64>` |
 | `Depends(fn)` | an extractor that implements `OperationInput` |
 | `HTTPException(404, ...)` | `HttpError` + `.response(404, "...")` |

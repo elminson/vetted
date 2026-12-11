@@ -6,7 +6,7 @@ pub mod router;
 pub mod spec;
 
 pub use error::{HttpError, Loc, RequestValidationError};
-pub use extract::{Json, Path, Query};
+pub use extract::{Form, Json, Path, Query};
 pub use router::{ApiRouter, RouteMeta};
 pub use spec::{OperationCtx, OperationInput, OperationOutput};
 #[cfg(feature = "macros")]

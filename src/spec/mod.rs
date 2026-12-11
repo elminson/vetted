@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::{
     error::HttpError,
-    extract::{Json, Path, Query},
+    extract::{Form, Json, Path, Query},
 };
 
 /// The operation being described, plus the schema generators shared by the whole API.
@@ -104,6 +104,17 @@ impl<T: JsonSchema> OperationInput for Json<T> {
         ctx.op.request_body = Some(
             json!({ "required": true, "content": { "application/json": { "schema": schema } } }),
         );
+        ctx.validates();
+    }
+}
+
+impl<T: JsonSchema> OperationInput for Form<T> {
+    fn describe(ctx: &mut OperationCtx<'_>) {
+        let schema = ctx.input_schema::<T>();
+        ctx.op.request_body = Some(json!({
+            "required": true,
+            "content": { "application/x-www-form-urlencoded": { "schema": schema } }
+        }));
         ctx.validates();
     }
 }

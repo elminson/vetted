@@ -102,13 +102,14 @@ async fn main() {
 |---|---|---|
 | JSON body | `vetted::Json<T>` | must be the **last** argument |
 | Query string | `vetted::Query<T>` | `T` is a struct; use `Option<_>` or `#[serde(default)]` for optional params |
+| Form body | `vetted::Form<T>` | `application/x-www-form-urlencoded`; errors at `["body", field]` |
 | One path param | `vetted::Path<i64>` | name comes from the route template |
 | Several path params | `vetted::Path<(i64, String)>` or a `Path<Struct>` with `Deserialize + JsonSchema` | |
 | App state | `axum::extract::State<S>` | build with `ApiRouter::<S>::new(..)` and call `.into_router().with_state(s)` |
 | Raw headers | `axum::http::HeaderMap` | not documented in the spec |
 | Auth / dependency | your own extractor implementing `OperationInput` | see section 5 |
 
-Import `Json`, `Query` and `Path` from `vetted`, **not** from `axum`. The axum versions do not compile with `ApiRouter`. Any other extractor (e.g. `axum::Extension`) only works if it implements `vetted::OperationInput`.
+Import `Json`, `Query`, `Path` and `Form` from `vetted`, **not** from `axum`. The axum versions do not compile with `ApiRouter`. Any other extractor (e.g. `axum::Extension`) only works if it implements `vetted::OperationInput`.
 
 ### Handler return types
 
