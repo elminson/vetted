@@ -141,6 +141,19 @@ If a type is used as both input and output and its schema differs between the tw
 - The error `type` is `value_error`, `missing` or `json_invalid`. Pydantic uses finer-grained types such as `string_too_short`.
 - No built-in per-request caching for dependencies yet.
 
+## Performance
+
+The FastAPI reference app against its vetted port, same endpoints and validation rules, on an M4 Pro. One worker each (`uvicorn --workers 1`, one tokio thread), 64 connections:
+
+| Endpoint | FastAPI req/s | vetted req/s | FastAPI p95 | vetted p95 |
+|---|---|---|---|---|
+| `GET /items/{id}` | 14,141 | 144,495 | 5.36 ms | 0.54 ms |
+| `POST /items` | 15,971 | 135,106 | 4.75 ms | 0.56 ms |
+| `POST /items` → 422 | 8,971 | 126,529 | 8.90 ms | 0.61 ms |
+| Memory | 72 MB | 5 MB | | |
+
+With 8 workers FastAPI reaches 80–90k req/s in 529 MB. vetted reaches about 172k req/s in 8 MB, which is the most `wrk` could send from the same machine. Run it yourself with `bench/run.sh [workers]`. It needs [wrk](https://github.com/wg/wrk) and uv.
+
 ## Example and conformance
 
 `examples/items.rs` is a port of the FastAPI app in `conformance/fastapi_ref`:
