@@ -18,17 +18,24 @@ def free_port() -> int:
         return sock.getsockname()[1]
 
 
-def wait_for_port(port: int, process: subprocess.Popen, timeout: float = 30) -> None:
+def wait_for_port(port: int, process: subprocess.Popen, timeout: float = 30, name: str = "FastAPI") -> None:
     """Blocks until something listens on the port, or fails if the process exits first."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if process.poll() is not None:
-            raise SystemExit(f"FastAPI exited with code {process.returncode} before it started listening")
+            raise SystemExit(f"{name} exited with code {process.returncode} before it started listening")
         with socket.socket() as sock:
             if sock.connect_ex(("127.0.0.1", port)) == 0:
                 return
         time.sleep(0.1)
-    raise SystemExit(f"FastAPI did not listen on port {port} within {timeout:.0f}s")
+    raise SystemExit(f"{name} did not listen on port {port} within {timeout:.0f}s")
+
+
+def start_fastapi(target: str, app_dir: str, port: int, **popen) -> subprocess.Popen:
+    return subprocess.Popen([
+        sys.executable, "-m", "uvicorn", target, "--app-dir", str(Path(app_dir).resolve()),
+        "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning",
+    ], **popen)
 
 
 def shut_down(*_) -> None:
@@ -75,10 +82,7 @@ def main(argv: list[str]) -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, shut_down)
     upstream_port = free_port()
-    fastapi = subprocess.Popen([
-        sys.executable, "-m", "uvicorn", args.target, "--app-dir", str(Path(args.app_dir).resolve()),
-        "--host", "127.0.0.1", "--port", str(upstream_port), "--log-level", "warning",
-    ])
+    fastapi = start_fastapi(args.target, args.app_dir, upstream_port)
     rust = None
     try:
         wait_for_port(upstream_port, fastapi)

@@ -39,6 +39,16 @@ Every request reaches the Rust app first, which validates it and returns the sam
 
 Outside `serve`, set `FASTAPI_UPSTREAM=http://host:port` to make the Rust app forward to a FastAPI app you run yourself.
 
+## Port the logic with Claude Code
+
+```bash
+fastapi2vetted port main:app --project my-api --check "pytest tests"
+```
+
+For each handler that still returns 501, `port` asks [Claude Code](https://claude.com/claude-code) to write its logic from the Python original, then proves it: the project must build, and `--check` must pass with the app served the way `serve` does, at `$GATEWAY_URL`. A failing check goes back to Claude Code with its output, up to `--attempts` times; a port that never passes is undone. When no handler is left, the check runs once more with FastAPI off.
+
+`--check` is any command that tests the app at `$GATEWAY_URL`, usually your own test suite pointed at that URL. It must pass before porting starts. Without it, each port is only built. Claude Code may edit the project and run `cargo`, and reads the FastAPI app from `--app-dir`. Run `port` from the environment your app runs in, since it starts the FastAPI app with the same Python. Use `--only a,b` to port some handlers, and `--model` to pick the model.
+
 ## Options
 
 | Flag | Meaning |

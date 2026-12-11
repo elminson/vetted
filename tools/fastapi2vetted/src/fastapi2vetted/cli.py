@@ -72,10 +72,13 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["serve"]:
         from .serve import main as serve
         return serve(argv[1:])
+    if argv[:1] == ["port"]:
+        from .port import main as port
+        return port(argv[1:])
     parser = argparse.ArgumentParser(
         prog="fastapi2vetted",
         description="Convert a FastAPI app into a vetted (Rust) project.",
-        epilog="Run `fastapi2vetted serve --help` to serve the result in front of the FastAPI app.",
+        epilog="Then `fastapi2vetted serve` runs it in front of the FastAPI app, and `fastapi2vetted port` ports the handlers with Claude Code.",
     )
     parser.add_argument("target", help="the app to convert, as module:attribute (e.g. main:app)")
     parser.add_argument("--out", "-o", required=True, help="directory for the generated Cargo project")
