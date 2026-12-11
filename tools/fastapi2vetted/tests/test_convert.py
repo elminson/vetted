@@ -41,8 +41,8 @@ def test_reference_models_keep_constraints(reference):
 
 
 def test_reference_routes_and_dependencies(reference):
-    main = reference["src/main.rs"]
-    assert '.get("/users/me/items", handlers::my_items)\n        .response(401, "bad token")' in main
+    assert "handlers::my_items," in reference["src/main.rs"]
+    assert '#[get("/users/me/items", responses(401 = "bad token"))]\npub async fn my_items(' in reference["src/handlers.rs"]
     assert "user: CurrentUser,\n    Query(query): Query<MyItemsQuery>," in reference["src/handlers.rs"]
     assert 'x_token: required_header(parts, "x-token")?' in reference["src/deps.rs"]
 
@@ -78,12 +78,14 @@ def test_sample_types(sample):
 
 def test_sample_routes(sample):
     _, files = sample
-    handlers, main = files["src/handlers.rs"], files["src/main.rs"]
+    handlers = files["src/handlers.rs"]
     assert "Path((shop_id, order_id)): Path<(i64, String)>" in handlers
     assert "headers: DeleteOrderHeaders," in handlers
-    assert '.response(403, "Forbidden")' in main
-    assert '.response(404, "Order not found")' in main
-    assert '.response(409, "Version conflict")' in main
+    assert '#[post("/orders", responses(403 = "Forbidden"))]' in handlers
+    assert '#[get("/shops/{shop_id}/orders/{order_id}", responses(404 = "Order not found"))]' in handlers
+    assert '#[put("/orders/{order_id}", responses(409 = "Version conflict"))]' in handlers
+    assert '#[delete("/orders/{order_id}")]' in handlers
+    assert "use vetted::{HttpError, Json, Path, Query, delete, get, post, put};" in handlers
     assert 'features = ["derive", "regex"]' in files["Cargo.toml"]
 
 

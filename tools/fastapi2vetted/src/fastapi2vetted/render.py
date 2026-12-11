@@ -28,10 +28,7 @@ vetted = {vetted}
 
 def main_rs(app: App) -> str:
     mods = ["mod deps;"] if any(d.struct for d in app.dependencies) else []
-    routes = []
-    for route in app.routes:
-        routes.append(f'        .{route.method.lower()}("{route.path}", handlers::{route.handler})')
-        routes += [f"        .response({code}, {json.dumps(text)})" for code, text in route.responses]
+    routes = ["        .routes(vetted::routes![", *(f"            handlers::{r.handler}," for r in app.routes), "        ])"]
     return "\n".join([
         f"//! {app.title}, generated from `{app.target}` by fastapi2vetted.",
         "",
@@ -115,13 +112,14 @@ def handlers_rs(app: App) -> str:
     used_models = sorted(n for n in names if re.search(rf"\b{n}\b", text))
     used_deps = sorted(d.struct for d in app.dependencies if d.struct and re.search(rf"\b{d.struct}\b", text))
     extractors = [x for x in ("Json", "Path", "Query") if x == "Json" or f"{x}(" in text]
+    methods = [m.lower() for m in ("DELETE", "GET", "PATCH", "POST", "PUT") if any(r.method == m for r in app.routes)]
     lines = [
         "//! One handler per FastAPI route. Each answers 501 until its logic is ported (see PORTING.md);",
         "//! under `fastapi2vetted serve` those requests are answered by the FastAPI app instead.",
         "#![allow(unused_variables)]",
         "",
         "use axum::http::StatusCode;",
-        f"use vetted::{{{', '.join(['HttpError', *extractors])}}};",
+        f"use vetted::{{{', '.join(['HttpError', *extractors, *methods])}}};",
         "",
     ]
     if used_deps:
@@ -144,8 +142,11 @@ def brace(names: list[str]) -> str:
 
 
 def handler_block(route: Route) -> str:
+    responses = ", ".join(f"{code} = {json.dumps(text)}" for code, text in route.responses)
+    args = f"{json.dumps(route.path)}" + (f", responses({responses})" if responses else "")
     return (
         f"/// `{route.method} {route.path}`\n"
+        f"#[{route.method.lower()}({args})]\n"
         f"pub async fn {route.handler}({', '.join(route.args)}) -> {route.output} {{\n"
         f"    Err(not_ported())\n"
         f"}}\n"

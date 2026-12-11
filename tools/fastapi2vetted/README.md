@@ -19,8 +19,8 @@ cd my-api && cargo run
 | Path, query and body parameters | `Path`, `Query` and `Json` extractors |
 | Dependencies that read headers | extractors in `src/deps.rs` that answer 422 when a header is missing |
 | Query parameters of dependencies | fields of the route's `Query` struct |
-| `HTTPException` statuses and `responses=` | `.response(code, ...)` on the route |
-| Each endpoint | a handler stub in `src/handlers.rs` that answers 501 |
+| `HTTPException` statuses and `responses=` | `responses(...)` in the handler's route attribute |
+| Each endpoint and its decorator | a handler stub in `src/handlers.rs` with `#[get("/path")]` (or `post`, `put`, ...) that answers 501 |
 
 Handler logic is not translated. `PORTING.md` lists every handler and dependency with its Python source and what still needs attention. Give it to a coding agent together with the [vetted agent guide](https://raw.githubusercontent.com/elminson/vetted/main/AGENT_GUIDE.md) to finish the port one handler at a time.
 
