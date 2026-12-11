@@ -114,6 +114,26 @@ ApiRouter::new("Shop", "1.0")
     .response(404, "Item not found")
 ```
 
+## Status codes
+
+Wrap a response to answer with another success status. The spec documents it under that status instead of 200:
+
+```rust,ignore
+use vetted::{Created, NoContent, Status};
+
+async fn create_item(Json(new): Json<NewItem>) -> Created<Json<Item>> {     // 201
+    Created(Json(Item { id: 1, name: new.name, price: new.price }))
+}
+
+async fn delete_item(Path(id): Path<i64>) -> Result<NoContent, HttpError> { // 204, empty body
+    Ok(NoContent)
+}
+
+async fn partial() -> Status<203, Json<Item>> { /* ... */ }                // any code
+```
+
+`Accepted<T>` is 202. When the status is only known at run time, return `(StatusCode, T)` or a bare `StatusCode`: these compile and are documented as the `default` response. `String` and `&'static str` are documented as `text/plain`. A handler can also return `impl IntoResponse + OperationOutput`.
+
 ## Dependencies
 
 A dependency is an axum extractor. Implement `OperationInput` so it appears in the spec:
@@ -151,6 +171,7 @@ impl OperationInput for CurrentUser {
 | `item_id: int` | `Path<i64>` |
 | `Depends(fn)` | an extractor that implements `OperationInput` |
 | `HTTPException(404, ...)` | `HttpError` + `.response(404, "...")` |
+| `@app.post(..., status_code=201)` | return `Created<T>` (or `Status<201, T>`) |
 | `Field(min_length=1, le=100)` | `#[garde(length(min = 1), range(max = 100))]` |
 | `/docs`, `/openapi.json` | same paths |
 
