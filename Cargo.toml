@@ -10,7 +10,7 @@ documentation = "https://docs.rs/vetted"
 readme = "README.md"
 keywords = ["axum", "openapi", "validation", "fastapi", "web"]
 categories = ["web-programming::http-server"]
-exclude = [".github/", "bench/", "demo/", "macros/", "tools/"]
+exclude = [".github/", "bench/", "demo/", "macros/", "showcase/", "tools/"]
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["json", "query", "matched-path", "tokio", "http1"] }
@@ -37,4 +37,4 @@ tower = { version = "0.5", features = ["util"] }
 
 [workspace]
 members = ["macros"]
-exclude = ["demo"]
+exclude = ["demo", "showcase"]

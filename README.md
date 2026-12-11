@@ -154,10 +154,12 @@ impl OperationInput for CurrentUser {
 | `Field(min_length=1, le=100)` | `#[garde(length(min = 1), range(max = 100))]` |
 | `/docs`, `/openapi.json` | same paths |
 
-To convert an existing app, run [fastapi2vetted](tools/fastapi2vetted) ([PyPI](https://pypi.org/project/fastapi2vetted/)). It generates the models, routes and extractors and writes a `PORTING.md` checklist for the handler logic:
+To convert an existing app, run [fastapi2vetted](tools/fastapi2vetted) ([PyPI](https://pypi.org/project/fastapi2vetted/)). It generates the models, routes, auth extractors and form bodies. Then `port` has Claude Code write each handler's logic, keeping only the ports that pass your tests:
 
 ```bash
-uv run --with fastapi2vetted fastapi2vetted main:app --out my-api
+pip install fastapi2vetted
+fastapi2vetted main:app --out my-api
+fastapi2vetted port main:app --project my-api --check "pytest"
 ```
 
 If a type is used as both input and output and its schema differs between the two, the spec lists it twice, as `Name-Input` and `Name-Output`, like FastAPI does.
@@ -166,6 +168,7 @@ If a type is used as both input and output and its schema differs between the tw
 
 - garde's `inner(...)` and `custom(...)` rules are not seen by schemars. Repeat them with `#[schemars(...)]` so the spec matches; see `examples/items.rs`.
 - The error `type` is `value_error`, `missing` or `json_invalid`. Pydantic uses finer-grained types such as `string_too_short`.
+- When several required fields are missing, the 422 lists only the first. FastAPI lists them all.
 - No built-in per-request caching for dependencies yet.
 
 ## Performance
@@ -180,6 +183,8 @@ The FastAPI reference app against its vetted port, same endpoints and validation
 | Memory | 72 MB | 5 MB | | |
 
 With 8 workers FastAPI reaches 80–90k req/s in 529 MB. vetted reaches about 172k req/s in 8 MB, which is the most `wrk` could send from the same machine. Run it yourself with `bench/run.sh [workers]`. It needs [wrk](https://github.com/wg/wrk) and uv.
+
+On a real app, the backend of [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) (users, JWT login, items in Postgres), the vetted port answers database-backed requests 6–14× faster with one worker, in 10 MB instead of 108 MB. Its 58 tests pass with FastAPI off. See [showcase/full-stack-fastapi-template](showcase/full-stack-fastapi-template).
 
 ## Example and conformance
 
