@@ -12,6 +12,28 @@ use axum::{
 
 use crate::spec::{OperationHandler, SpecBuilder};
 
+/// What a route attribute such as `#[get("/items/{id}")]` records about its handler.
+#[derive(Debug, Clone, Copy)]
+pub struct RouteMeta {
+    pub method: &'static str,
+    pub path: &'static str,
+    pub responses: &'static [(u16, &'static str)],
+}
+
+/// Registers handlers declared with `#[get]`, `#[post]`, `#[put]`, `#[patch]` or `#[delete]`.
+///
+/// ```rust,ignore
+/// ApiRouter::new("Shop", "1.0")
+///     .routes(vetted::routes![handlers::read_item, handlers::create_item])
+///     .into_router()
+/// ```
+#[macro_export]
+macro_rules! routes {
+    ($($($segment:ident)::+),* $(,)?) => {
+        |router| router $(.route_meta(&$($segment)::+::ROUTE, $($segment)::+))*
+    };
+}
+
 /// Routes plus their spec. Serves `/openapi.json` and `/docs` (Swagger UI) when finished.
 pub struct ApiRouter<S = ()> {
     routes: Vec<(String, MethodRouter<S>)>,
@@ -46,6 +68,32 @@ impl<S: Clone + Send + Sync + 'static> ApiRouter<S> {
     method!(put, PUT, "put");
     method!(patch, PATCH, "patch");
     method!(delete, DELETE, "delete");
+
+    /// Applies a list of routes built by [`routes!`](crate::routes).
+    pub fn routes(self, add: impl FnOnce(Self) -> Self) -> Self {
+        add(self)
+    }
+
+    /// Adds a route described by a `#[get]`/`#[post]`/... attribute.
+    pub fn route_meta<H, T, I, O>(self, meta: &RouteMeta, handler: H) -> Self
+    where
+        H: Handler<T, S> + OperationHandler<I, O>,
+        T: 'static,
+    {
+        let filter = match meta.method {
+            "get" => MethodFilter::GET,
+            "post" => MethodFilter::POST,
+            "put" => MethodFilter::PUT,
+            "patch" => MethodFilter::PATCH,
+            "delete" => MethodFilter::DELETE,
+            other => panic!("unsupported method `{other}` on {}", meta.path),
+        };
+        let mut router = self.route::<H, T, I, O>(filter, meta.method, meta.path, handler);
+        for (status, description) in meta.responses {
+            router = router.response(*status, description);
+        }
+        router
+    }
 
     /// Documents another status the most recently added route can return.
     pub fn response(mut self, status: u16, description: &str) -> Self {

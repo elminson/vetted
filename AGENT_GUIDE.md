@@ -141,6 +141,27 @@ A handler can take at most 8 arguments.
 | Custom fn | `#[garde(custom(my_fn))]` | **not** in spec: add `#[schemars(extend("exclusiveMinimum" = 0))]` or similar |
 | No rule | `#[garde(skip)]` | |
 
+### Or declare routes on the handlers
+
+`#[get]`, `#[post]`, `#[put]`, `#[patch]` and `#[delete]` work like FastAPI decorators. Prefer them when there are many routes or the handlers live in their own module:
+
+```rust
+use vetted::{get, post};
+
+#[get("/items/{id}", responses(404 = "Item not found"))]
+pub async fn read_item(Path(id): Path<i64>) -> Result<Json<Item>, HttpError> { todo!() }
+
+#[post("/items")]
+pub async fn create_item(Json(new): Json<NewItem>) -> Json<Item> { todo!() }
+
+let app = ApiRouter::new("Shop", "1.0")
+    .routes(vetted::routes![handlers::read_item, handlers::create_item])
+    .into_router();
+```
+
+- Only on free `async fn`s, not methods in an `impl` block.
+- `routes!` takes paths to the handlers. The attribute adds a hidden module with the same name as the function, so don't define a module with that name yourself.
+
 ## 4. Shared state (database etc.)
 
 ```rust

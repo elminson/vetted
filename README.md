@@ -14,7 +14,7 @@ Add it with the derive crates your types use:
 
 ```toml
 [dependencies]
-vetted = "0.1"
+vetted = "0.2"
 axum = "0.8"
 garde = { version = "0.23", features = ["derive"] }
 schemars = { version = "1", features = ["derive"] }
@@ -66,6 +66,26 @@ async fn main() {
 ```
 
 The `#[garde(...)]` rules are checked on every request and also written into the spec as `minLength`, `maximum` and so on. Interactive docs are at `/docs` and the spec at `/openapi.json`.
+
+## Route attributes
+
+Routes can also be declared on the handler, the way FastAPI's `@app.get` decorator does it:
+
+```rust,ignore
+use vetted::{get, post};
+
+#[get("/items/{id}", responses(404 = "Item not found"))]
+async fn read_item(Path(id): Path<i64>) -> Result<Json<Item>, HttpError> { ... }
+
+#[post("/items")]
+async fn create_item(Json(new): Json<NewItem>) -> Json<Item> { ... }
+
+let app = ApiRouter::new("Shop", "1.0")
+    .routes(vetted::routes![read_item, create_item])
+    .into_router();
+```
+
+`#[get]`, `#[post]`, `#[put]`, `#[patch]` and `#[delete]` take the path and an optional `responses(...)` list. `routes!` takes handler paths such as `handlers::read_item`. Mistakes such as writing `/items/:id` or forgetting `async` are compile errors. The attributes are behind the default `macros` feature.
 
 ## Errors
 

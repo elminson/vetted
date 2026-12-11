@@ -1,0 +1,17 @@
+[package]
+name = "vetted-macros"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Route attributes (#[get], #[post], ...) for vetted"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/elminson/vetted"
+documentation = "https://docs.rs/vetted"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
