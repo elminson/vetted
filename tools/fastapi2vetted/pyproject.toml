@@ -1,0 +1,29 @@
+[project]
+name = "fastapi2vetted"
+version = "0.1.0"
+description = "Convert a FastAPI app into a Rust project on vetted (axum), keeping its validation, 422 errors and OpenAPI spec"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.100"]
+keywords = ["fastapi", "rust", "axum", "migration", "openapi"]
+classifiers = [
+    "Environment :: Console",
+    "Framework :: FastAPI",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Code Generators",
+]
+
+[project.urls]
+Repository = "https://github.com/elminson/vetted"
+Documentation = "https://github.com/elminson/vetted/tree/main/tools/fastapi2vetted"
+
+[project.scripts]
+fastapi2vetted = "fastapi2vetted.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "uvicorn>=0.27"]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"

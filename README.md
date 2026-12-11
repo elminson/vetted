@@ -133,6 +133,12 @@ impl OperationInput for CurrentUser {
 | `Field(min_length=1, le=100)` | `#[garde(length(min = 1), range(max = 100))]` |
 | `/docs`, `/openapi.json` | same paths |
 
+To convert an existing app, run [fastapi2vetted](tools/fastapi2vetted). It generates the models, routes and extractors and writes a `PORTING.md` checklist for the handler logic:
+
+```bash
+uv run --with fastapi2vetted fastapi2vetted main:app --out my-api
+```
+
 If a type is used as both input and output and its schema differs between the two, the spec lists it twice, as `Name-Input` and `Name-Output`, like FastAPI does.
 
 ## Limits

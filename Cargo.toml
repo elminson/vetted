@@ -10,7 +10,7 @@ documentation = "https://docs.rs/vetted"
 readme = "README.md"
 keywords = ["axum", "openapi", "validation", "fastapi", "web"]
 categories = ["web-programming::http-server"]
-exclude = [".github/", "bench/", "demo/"]
+exclude = [".github/", "bench/", "demo/", "tools/"]
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["json", "query", "matched-path", "tokio", "http1"] }

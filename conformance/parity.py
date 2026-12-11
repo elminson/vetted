@@ -1,4 +1,7 @@
-"""Send the same requests to FastAPI and vetted; fail if status or error locations differ."""
+"""Send the same requests to FastAPI and vetted; fail if status or error locations differ.
+
+With --validation-only, only the cases FastAPI rejects with 422 are compared.
+"""
 import json
 import sys
 import urllib.error
@@ -39,18 +42,23 @@ def call(base, method, path, headers, body):
     return status, payload
 
 
-def main(reference, candidate):
-    failures = 0
+def main(reference, candidate, validation_only=False):
+    failures = checked = 0
     for method, path, headers, body in CASES:
-        want, got = call(reference, method, path, headers, body), call(candidate, method, path, headers, body)
+        want = call(reference, method, path, headers, body)
+        if validation_only and want[0] != 422:
+            continue
+        got = call(candidate, method, path, headers, body)
+        checked += 1
         ok = want == got
         failures += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {method} {path} {body or ''}")
         if not ok:
             print(f"     fastapi: {want}\n     vetted:  {got}")
-    print(f"\n{len(CASES) - failures}/{len(CASES)} cases match")
+    print(f"\n{checked - failures}/{checked} cases match")
     return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], sys.argv[2]))
+    args = [a for a in sys.argv[1:] if a != "--validation-only"]
+    sys.exit(main(args[0], args[1], "--validation-only" in sys.argv))
