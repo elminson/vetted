@@ -1,6 +1,9 @@
 # fastapi2vetted
 
-Turns a FastAPI app into a Rust project on [vetted](https://github.com/elminson/vetted). The generated app keeps FastAPI's request validation, `422 {"detail": [...]}` errors, `/docs` and `/openapi.json`.
+[![PyPI](https://img.shields.io/pypi/v/fastapi2vetted.svg)](https://pypi.org/project/fastapi2vetted/)
+[![crates.io](https://img.shields.io/crates/v/vetted.svg)](https://crates.io/crates/vetted)
+
+Turns a FastAPI app into a Rust project on [vetted](https://github.com/elminson/vetted) ([crates.io](https://crates.io/crates/vetted)). The generated app keeps FastAPI's request validation, `422 {"detail": [...]}` errors, `/docs` and `/openapi.json`.
 
 Run it in the environment where your app imports, so its dependencies are available:
 

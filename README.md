@@ -10,7 +10,7 @@ FastAPI-style APIs on [axum](https://github.com/tokio-rs/axum). One struct drive
 
 Using a coding agent? Point it at [AGENT_GUIDE.md](AGENT_GUIDE.md).
 
-Add it with the derive crates your types use:
+vetted is on [crates.io](https://crates.io/crates/vetted). Add it with the derive crates your types use:
 
 ```toml
 [dependencies]
@@ -153,7 +153,7 @@ impl OperationInput for CurrentUser {
 | `Field(min_length=1, le=100)` | `#[garde(length(min = 1), range(max = 100))]` |
 | `/docs`, `/openapi.json` | same paths |
 
-To convert an existing app, run [fastapi2vetted](tools/fastapi2vetted). It generates the models, routes and extractors and writes a `PORTING.md` checklist for the handler logic:
+To convert an existing app, run [fastapi2vetted](tools/fastapi2vetted) ([PyPI](https://pypi.org/project/fastapi2vetted/)). It generates the models, routes and extractors and writes a `PORTING.md` checklist for the handler logic:
 
 ```bash
 uv run --with fastapi2vetted fastapi2vetted main:app --out my-api
