@@ -19,6 +19,7 @@ axum = "0.8"
 garde = {{ version = "0.23", features = [{features}] }}
 schemars = {{ version = "1", features = ["derive"] }}
 serde = {{ version = "1", features = ["derive"] }}
+reqwest = {{ version = "0.13", default-features = false }}
 serde_json = "1"
 tokio = {{ version = "1", features = ["rt-multi-thread", "macros", "net"] }}
 vetted = {vetted}
@@ -35,6 +36,7 @@ def main_rs(app: App) -> str:
         f"//! {app.title}, generated from `{app.target}` by fastapi2vetted.",
         "",
         *mods,
+        "mod gateway;",
         "mod handlers;",
         "mod models;",
         "",
@@ -42,9 +44,10 @@ def main_rs(app: App) -> str:
         "",
         "#[tokio::main]",
         "async fn main() {",
-        f"    let app = ApiRouter::new({json.dumps(app.title)}, {json.dumps(app.version)})",
+        f"    let api = ApiRouter::new({json.dumps(app.title)}, {json.dumps(app.version)})",
         *routes,
         "        .into_router();",
+        "    let app = gateway::wrap(api);",
         "",
         '    let addr = std::env::var("ADDR").unwrap_or_else(|_| "127.0.0.1:8000".into());',
         "    let listener = tokio::net::TcpListener::bind(&addr)",
@@ -113,7 +116,8 @@ def handlers_rs(app: App) -> str:
     used_deps = sorted(d.struct for d in app.dependencies if d.struct and re.search(rf"\b{d.struct}\b", text))
     extractors = [x for x in ("Json", "Path", "Query") if x == "Json" or f"{x}(" in text]
     lines = [
-        "//! One handler per FastAPI route. Each answers 501 until its logic is ported (see PORTING.md).",
+        "//! One handler per FastAPI route. Each answers 501 until its logic is ported (see PORTING.md);",
+        "//! under `fastapi2vetted serve` those requests are answered by the FastAPI app instead.",
         "#![allow(unused_variables)]",
         "",
         "use axum::http::StatusCode;",
@@ -126,8 +130,8 @@ def handlers_rs(app: App) -> str:
         lines.append(f"use crate::models::{brace(used_models)};")
     lines += [
         "",
-        "fn not_implemented() -> HttpError {",
-        '    HttpError::new(StatusCode::NOT_IMPLEMENTED, "Not implemented")',
+        "fn not_ported() -> HttpError {",
+        '    HttpError::new(StatusCode::NOT_IMPLEMENTED, "Not ported yet")',
         "}",
         "",
         text,
@@ -143,7 +147,7 @@ def handler_block(route: Route) -> str:
     return (
         f"/// `{route.method} {route.path}`\n"
         f"pub async fn {route.handler}({', '.join(route.args)}) -> {route.output} {{\n"
-        f"    Err(not_implemented())\n"
+        f"    Err(not_ported())\n"
         f"}}\n"
     )
 

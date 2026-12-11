@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from .gateway import GATEWAY_RS
 from .ir import App
 from .porting import porting_md
 from .render import cargo_toml, deps_rs, handlers_rs, main_rs, models_rs
@@ -41,6 +42,7 @@ def write_project(app: App, out: Path, crate: str, vetted: str) -> list[Path]:
         ".gitignore": "target/\n",
         "PORTING.md": porting_md(app),
         "src/main.rs": main_rs(app),
+        "src/gateway.rs": GATEWAY_RS,
         "src/models.rs": models_rs(app),
         "src/handlers.rs": handlers_rs(app),
     }
@@ -63,7 +65,15 @@ def crate_name(out: Path) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="fastapi2vetted", description="Convert a FastAPI app into a vetted (Rust) project.")
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["serve"]:
+        from .serve import main as serve
+        return serve(argv[1:])
+    parser = argparse.ArgumentParser(
+        prog="fastapi2vetted",
+        description="Convert a FastAPI app into a vetted (Rust) project.",
+        epilog="Run `fastapi2vetted serve --help` to serve the result in front of the FastAPI app.",
+    )
     parser.add_argument("target", help="the app to convert, as module:attribute (e.g. main:app)")
     parser.add_argument("--out", "-o", required=True, help="directory for the generated Cargo project")
     parser.add_argument("--app-dir", default=".", help="directory to import the app from (default: current)")

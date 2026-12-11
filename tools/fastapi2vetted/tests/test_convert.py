@@ -47,6 +47,13 @@ def test_reference_routes_and_dependencies(reference):
     assert 'x_token: required_header(parts, "x-token")?' in reference["src/deps.rs"]
 
 
+def test_reference_has_gateway(reference):
+    assert "let app = gateway::wrap(api);" in reference["src/main.rs"]
+    assert "FASTAPI_UPSTREAM" in reference["src/gateway.rs"]
+    assert "Err(not_ported())" in reference["src/handlers.rs"]
+    assert 'reqwest = { version = "0.13", default-features = false }' in reference["Cargo.toml"]
+
+
 def test_reference_porting_lists_every_handler(reference):
     porting = reference["PORTING.md"]
     for handler in ("read_item", "create_item", "my_items"):

@@ -24,6 +24,18 @@ cd my-api && cargo run
 
 Handler logic is not translated. `PORTING.md` lists every handler and dependency with its Python source and what still needs attention. Give it to a coding agent together with the [vetted agent guide](https://raw.githubusercontent.com/elminson/vetted/main/AGENT_GUIDE.md) to finish the port one handler at a time.
 
+## Port gradually with `serve`
+
+Run the generated app in front of the FastAPI app:
+
+```bash
+fastapi2vetted serve main:app --project my-api --port 8000
+```
+
+Every request reaches the Rust app first, which validates it and returns the same 422s as FastAPI. Ported handlers answer from Rust. A request that gets a 501 is replayed to the FastAPI app, which `serve` runs on a private port. The handler stubs return 501, and so does any path the Rust app does not define. To port a handler, replace its stub body. The routing stays the same. Stop both apps with Ctrl-C.
+
+Outside `serve`, set `FASTAPI_UPSTREAM=http://host:port` to make the Rust app forward to a FastAPI app you run yourself.
+
 ## Options
 
 | Flag | Meaning |
@@ -33,6 +45,8 @@ Handler logic is not translated. `PORTING.md` lists every handler and dependency
 | `--name NAME` | crate name (default: the output directory's name) |
 | `--vetted-path DIR` | use a local vetted checkout instead of crates.io |
 | `--force` | write into a directory that is not empty |
+
+`serve` takes `--project DIR` (required), `--app-dir`, `--host`, `--port` and `--debug` (build without optimizations).
 
 ## Not converted
 
