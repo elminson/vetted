@@ -8,6 +8,8 @@ FastAPI-style APIs on [axum](https://github.com/tokio-rs/axum). One struct drive
 
 ## Install
 
+Using a coding agent? Point it at [AGENT_GUIDE.md](AGENT_GUIDE.md).
+
 Add it with the derive crates your types use:
 
 ```toml
