@@ -5,7 +5,7 @@ import http
 import inspect
 import re
 
-from fastapi import FastAPI, params
+from fastapi import FastAPI, params, routing
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
@@ -52,6 +52,20 @@ class FlatParams:
                 mine.extend(p for p in getattr(node, kind) if p.alias not in seen)
 
 
+def api_routes(fastapi_app: FastAPI):
+    """Every route with its effective path, including routes of included routers.
+
+    Newer FastAPI keeps included routers nested and exposes their effective routes through
+    `iter_route_contexts`; older versions copy them into `app.routes` with the prefix applied.
+    """
+    iterate = getattr(routing, "iter_route_contexts", None)
+    return list(iterate(fastapi_app.routes)) if iterate else list(fastapi_app.routes)
+
+
+def is_api_route(route) -> bool:
+    return isinstance(getattr(route, "original_route", route), APIRoute)
+
+
 def sub_dependencies(dependant: Dependant):
     for sub in dependant.dependencies:
         yield sub
@@ -70,18 +84,19 @@ class RouteReader:
     def read(self, fastapi_app: FastAPI) -> App:
         builtin = {fastapi_app.openapi_url, fastapi_app.docs_url, fastapi_app.redoc_url,
                    fastapi_app.swagger_ui_oauth2_redirect_url}
-        for route in fastapi_app.routes:
-            if isinstance(route, APIRoute):
+        for route in api_routes(fastapi_app):
+            if is_api_route(route):
                 methods = [m for m in METHODS if m in route.methods]
                 for method in methods:
                     self.route(route, method, len(methods) > 1)
                 for method in sorted(route.methods - set(METHODS) - {"HEAD", "OPTIONS"}):
                     self.app.notes.append(f"`{method} {route.path}`: only GET, POST, PUT, PATCH and DELETE are converted.")
             elif getattr(route, "path", None) not in builtin:
-                self.app.notes.append(f"`{type(route).__name__}` at `{getattr(route, 'path', '?')}` is not converted (websockets, mounts and plain Starlette routes).")
+                kind = type(getattr(route, "original_route", route)).__name__
+                self.app.notes.append(f"`{kind}` at `{getattr(route, 'path', '?')}` is not converted (websockets, mounts and plain Starlette routes).")
         return self.app
 
-    def route(self, route: APIRoute, method: str, suffix: bool) -> None:
+    def route(self, route, method: str, suffix: bool) -> None:
         name = route.endpoint.__name__ + (f"_{method.lower()}" if suffix else "")
         handler = self._unique(rust_ident(name))
         notes: list[str] = []
@@ -123,6 +138,9 @@ class RouteReader:
         for sub in sub_dependencies(route.dependant):
             call = sub.call
             if call is None:
+                continue
+            if inspect.isclass(call):
+                notes.append(f"class dependency `{call.__name__}` is not converted; port it as an extractor.")
                 continue
             if not inspect.isfunction(call) and not inspect.ismethod(call):
                 notes.append(f"`{type(call).__name__}` security dependency is not converted; write an extractor for its header.")

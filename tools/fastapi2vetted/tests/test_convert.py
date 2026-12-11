@@ -89,6 +89,13 @@ def test_sample_routes(sample):
     assert 'features = ["derive", "regex"]' in files["Cargo.toml"]
 
 
+def test_sample_includes_router_routes_with_their_prefix(sample):
+    _, files = sample
+    assert '#[get("/api/v2/reports/{report_id}")]\npub async fn read_report(' in files["src/handlers.rs"]
+    assert "handlers::read_report," in files["src/main.rs"]
+    assert "class dependency `Pagination` is not converted" in files["PORTING.md"]
+
+
 def test_sample_reports_what_it_skips(sample):
     _, files = sample
     porting = files["PORTING.md"]

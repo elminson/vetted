@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Annotated, Literal
 
-from fastapi import Body, Cookie, Depends, FastAPI, Header, HTTPException, Query, WebSocket, status
+from fastapi import APIRouter, Body, Cookie, Depends, FastAPI, Header, HTTPException, Query, WebSocket, status
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="Sample", version="2.1.0")
@@ -67,3 +67,19 @@ async def delete_order(order_id: int, x_request_id: Annotated[str, Header()], se
 @app.websocket("/live")
 async def live(ws: WebSocket):
     await ws.accept()
+
+
+class Pagination:
+    def __init__(self, page: int = 1):
+        self.page = page
+
+
+reports = APIRouter(prefix="/reports", tags=["reports"])
+
+
+@reports.get("/{report_id}")
+async def read_report(report_id: int, paging: Annotated[Pagination, Depends()]) -> dict[str, int]:
+    return {"report_id": report_id, "page": paging.page}
+
+
+app.include_router(reports, prefix="/api/v2")
