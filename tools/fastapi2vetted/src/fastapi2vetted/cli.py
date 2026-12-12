@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     if out.exists() and any(out.iterdir()) and not args.force:
         parser.error(f"{out} is not empty; pass --force to write into it")
     app = convert(load_app(args.target, args.app_dir), args.target)
-    vetted = json.dumps("0.2.1") if not args.vetted_path else f"{{ path = {json.dumps(str(Path(args.vetted_path).resolve()))} }}"
+    vetted = json.dumps("0.2.2") if not args.vetted_path else f"{{ path = {json.dumps(str(Path(args.vetted_path).resolve()))} }}"
     write_project(app, out, args.name or crate_name(out), vetted)
 
     print(f"Wrote {out}: {len(app.routes)} routes, {len(app.structs)} structs, {len(app.enums)} enums.")

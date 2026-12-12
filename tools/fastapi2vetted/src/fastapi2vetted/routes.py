@@ -117,8 +117,6 @@ class RouteReader:
         for code, spec in route.responses.items():
             if str(code).isdigit():
                 statuses[int(code)] = (spec or {}).get("description") or http.HTTPStatus(int(code)).phrase
-        if route.status_code not in (None, 200):
-            notes.append(f"FastAPI answers {route.status_code}; return `Response` with `StatusCode::{http.HTTPStatus(route.status_code).name}` to match.")
         self.app.routes.append(Route(
             method=method,
             path=re.sub(r"\{(\w+):path\}", r"{*\1}", route.path),
@@ -235,9 +233,17 @@ class RouteReader:
         return [f"Json(body): Json<{name}>"]
 
     def output(self, route: APIRoute, handler: str, notes: list[str]) -> str:
+        code = route.status_code or 200
+        if code == 204:
+            return "Result<NoContent, HttpError>"
         model = route.response_model
         rust = "serde_json::Value" if model is None else self.types.rust_type(model, notes, f"{handler} response", output=True)
-        return f"Result<Json<{rust}>, HttpError>"
+        body = f"Json<{rust}>"
+        if code < 200:
+            notes.append(f"FastAPI answers {code}; vetted only sends 200 to 599, so this answers 200.")
+        elif code != 200:
+            body = {201: f"Created<{body}>", 202: f"Accepted<{body}>"}.get(code, f"Status<{code}, {body}>")
+        return f"Result<{body}, HttpError>"
 
     def _unique(self, name: str) -> str:
         candidate, n = name, 2

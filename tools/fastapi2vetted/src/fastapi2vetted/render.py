@@ -111,10 +111,12 @@ def struct_block(struct: Struct) -> list[str]:
 
 def handlers_rs(app: App) -> str:
     text = "\n".join(handler_block(r) for r in app.routes)
+    outputs = " ".join(r.output for r in app.routes)
     names = {s.name for s in app.structs} | {e.name for e in app.enums}
     used_models = sorted(n for n in names if re.search(rf"\b{n}\b", text))
     used_deps = sorted(d.struct for d in app.dependencies if d.struct and re.search(rf"\b{d.struct}\b", text))
-    extractors = [x for x in ("Form", "Json", "Path", "Query") if x == "Json" or f"{x}(" in text]
+    extractors = [x for x in ("Form", "Json", "Path", "Query") if f"{x}(" in text or f"{x}<" in text]
+    statuses = [x for x in ("Accepted", "Created", "NoContent", "Status") if re.search(rf"\b{x}\b", outputs)]
     methods = [m.lower() for m in ("DELETE", "GET", "PATCH", "POST", "PUT") if any(r.method == m for r in app.routes)]
     lines = [
         "//! One handler per FastAPI route. Each answers 501 until its logic is ported (see PORTING.md);",
@@ -122,7 +124,7 @@ def handlers_rs(app: App) -> str:
         "#![allow(unused_variables)]",
         "",
         "use axum::http::StatusCode;",
-        f"use vetted::{{{', '.join(['HttpError', *extractors, *methods])}}};",
+        f"use vetted::{{{', '.join(['HttpError', *statuses, *extractors, *methods])}}};",
         "",
     ]
     if used_deps:

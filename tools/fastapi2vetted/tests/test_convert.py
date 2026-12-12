@@ -85,7 +85,9 @@ def test_sample_routes(sample):
     assert '#[get("/shops/{shop_id}/orders/{order_id}", responses(404 = "Order not found"))]' in handlers
     assert '#[put("/orders/{order_id}", responses(409 = "Version conflict"))]' in handlers
     assert '#[delete("/orders/{order_id}")]' in handlers
-    assert "use vetted::{Form, HttpError, Json, Path, Query, delete, get, post, put};" in handlers
+    assert "pub async fn create_order(" in handlers and "-> Result<Created<Json<Receipt>>, HttpError>" in handlers
+    assert "-> Result<NoContent, HttpError>" in handlers
+    assert "use vetted::{Created, Form, HttpError, Json, NoContent, Path, Query, delete, get, post, put};" in handlers
     assert 'features = ["derive", "regex"]' in files["Cargo.toml"]
 
 
@@ -120,7 +122,6 @@ def test_sample_security_and_forms(sample):
 def test_sample_reports_what_it_skips(sample):
     _, files = sample
     porting = files["PORTING.md"]
-    assert "FastAPI answers 201" in porting
     assert "cookies ['session'] are not read" in porting
     assert "`APIWebSocketRoute` at `/live` is not converted" in porting
     assert "Order.placed_at: `datetime` is kept as `String`" in porting

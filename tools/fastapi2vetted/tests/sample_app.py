@@ -72,7 +72,7 @@ async def audit_order(order_id: int, key: Annotated[str, Depends(api_key)]) -> d
     return {"order_id": order_id}
 
 
-@app.delete("/orders/{order_id}")
+@app.delete("/orders/{order_id}", status_code=204)
 async def delete_order(order_id: int, x_request_id: Annotated[str, Header()], session: Annotated[str | None, Cookie()] = None):
     return None
 
