@@ -11,7 +11,7 @@ use vetted::{ApiRouter, HttpError, Json, Path, Query};
 
 #[derive(Deserialize, Validate, JsonSchema)]
 pub struct NewItem {
-    #[garde(length(min = 1, max = 100))]
+    #[garde(length(chars, min = 1, max = 100))]
     name: String,
     #[garde(range(min = 0.0, max = 1e9))]
     price: f64,

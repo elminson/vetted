@@ -6,7 +6,7 @@ use vetted::{get, post, ApiRouter, HttpError, Json, Path};
 
 #[derive(Deserialize, Validate, JsonSchema)]
 struct NewItem {
-    #[garde(length(min = 1, max = 50))]
+    #[garde(length(chars, min = 1, max = 50))]
     name: String,
     #[garde(custom(positive))]
     price: f64,

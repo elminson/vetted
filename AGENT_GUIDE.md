@@ -30,7 +30,7 @@ use vetted::{ApiRouter, HttpError, Json, Path, Query};
 
 #[derive(Deserialize, Validate, JsonSchema)]
 struct NewItem {
-    #[garde(length(min = 1, max = 100))]
+    #[garde(length(chars, min = 1, max = 100))]
     name: String,
     #[garde(range(min = 0.0, max = 1e9))]
     price: f64,
@@ -146,10 +146,12 @@ A handler can take at most 8 arguments.
 
 | Rule | Example | Spec |
 |---|---|---|
-| String length | `#[garde(length(min = 1, max = 50))]` | `minLength`/`maxLength` |
+| String length | `#[garde(length(chars, min = 1, max = 50))]` | `minLength`/`maxLength` |
 | Number range | `#[garde(range(min = 0, max = 100))]` | `minimum`/`maximum` |
 | Email | `#[garde(email)]` | needs garde feature `email` |
 | Regex | `#[garde(pattern(r"^[a-z]+$"))]` | needs garde feature `regex` |
+
+Keep `chars` in string lengths: it counts characters like FastAPI and `maxLength` do. Without it garde counts bytes, so `"é"` counts as 2.
 | Nested struct | `#[garde(dive)]` | |
 | Option / Vec items | `#[garde(inner(range(min = 0)))]` | **not** in spec: add `#[schemars(range(min = 0))]` too |
 | Custom fn | `#[garde(custom(my_fn))]` | **not** in spec: add `#[schemars(extend("exclusiveMinimum" = 0))]` or similar |

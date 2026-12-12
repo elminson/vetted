@@ -16,7 +16,7 @@ use vetted::{
 
 #[derive(Deserialize, Validate, JsonSchema)]
 pub struct Item {
-    #[garde(length(min = 1, max = 50))]
+    #[garde(length(chars, min = 1, max = 50))]
     name: String,
     #[garde(custom(positive), range(max = 1e15))]
     #[schemars(extend("exclusiveMinimum" = 0))]

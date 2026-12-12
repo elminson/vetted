@@ -48,7 +48,7 @@ pub struct Message {
 pub struct NewPassword {
     #[garde(skip)]
     pub token: String,
-    #[garde(length(min = 8, max = 128))]
+    #[garde(length(chars, min = 8, max = 128))]
     pub new_password: String,
 }
 
@@ -70,7 +70,7 @@ pub struct UsersPublic {
 
 #[derive(Debug, Deserialize, Validate, JsonSchema)]
 pub struct UserCreate {
-    #[garde(length(max = 255), email)]
+    #[garde(length(chars, max = 255), email)]
     pub email: String,
     #[serde(default = "user_create_is_active_default")]
     #[garde(skip)]
@@ -78,10 +78,10 @@ pub struct UserCreate {
     #[serde(default)]
     #[garde(skip)]
     pub is_superuser: bool,
-    #[garde(inner(length(max = 255)))]
+    #[garde(inner(length(chars, max = 255)))]
     #[schemars(length(max = 255))]
     pub full_name: Option<String>,
-    #[garde(length(min = 8, max = 128))]
+    #[garde(length(chars, min = 8, max = 128))]
     pub password: String,
 }
 
@@ -90,11 +90,11 @@ pub struct UserCreate {
 #[derive(Debug, Deserialize, Validate, JsonSchema)]
 pub struct UserUpdateMe {
     #[serde(default, deserialize_with = "present")]
-    #[garde(inner(inner(length(max = 255))))]
+    #[garde(inner(inner(length(chars, max = 255))))]
     #[schemars(with = "Option<String>", length(max = 255))]
     pub full_name: Option<Option<String>>,
     #[serde(default, deserialize_with = "present")]
-    #[garde(inner(inner(length(max = 255), email)))]
+    #[garde(inner(inner(length(chars, max = 255), email)))]
     #[schemars(with = "Option<String>", length(max = 255))]
     pub email: Option<Option<String>>,
 }
@@ -110,19 +110,19 @@ where
 
 #[derive(Debug, Deserialize, Validate, JsonSchema)]
 pub struct UpdatePassword {
-    #[garde(length(min = 8, max = 128))]
+    #[garde(length(chars, min = 8, max = 128))]
     pub current_password: String,
-    #[garde(length(min = 8, max = 128))]
+    #[garde(length(chars, min = 8, max = 128))]
     pub new_password: String,
 }
 
 #[derive(Debug, Deserialize, Validate, JsonSchema)]
 pub struct UserRegister {
-    #[garde(length(max = 255), email)]
+    #[garde(length(chars, max = 255), email)]
     pub email: String,
-    #[garde(length(min = 8, max = 128))]
+    #[garde(length(chars, min = 8, max = 128))]
     pub password: String,
-    #[garde(inner(length(max = 255)))]
+    #[garde(inner(length(chars, max = 255)))]
     #[schemars(length(max = 255))]
     pub full_name: Option<String>,
 }
@@ -131,7 +131,7 @@ pub struct UserRegister {
 #[derive(Debug, Deserialize, Validate, JsonSchema)]
 pub struct UserUpdate {
     #[serde(default, deserialize_with = "present")]
-    #[garde(inner(inner(length(max = 255), email)))]
+    #[garde(inner(inner(length(chars, max = 255), email)))]
     #[schemars(with = "Option<String>", length(max = 255))]
     pub email: Option<Option<String>>,
     #[serde(default, deserialize_with = "present")]
@@ -143,11 +143,11 @@ pub struct UserUpdate {
     #[schemars(with = "Option<bool>")]
     pub is_superuser: Option<Option<bool>>,
     #[serde(default, deserialize_with = "present")]
-    #[garde(inner(inner(length(max = 255))))]
+    #[garde(inner(inner(length(chars, max = 255))))]
     #[schemars(with = "Option<String>", length(max = 255))]
     pub full_name: Option<Option<String>>,
     #[serde(default, deserialize_with = "present")]
-    #[garde(inner(inner(length(min = 8, max = 128))))]
+    #[garde(inner(inner(length(chars, min = 8, max = 128))))]
     #[schemars(with = "Option<String>", length(min = 8, max = 128))]
     pub password: Option<Option<String>>,
 }
@@ -185,9 +185,9 @@ pub struct ItemPublic {
 
 #[derive(Debug, Deserialize, Validate, JsonSchema)]
 pub struct ItemCreate {
-    #[garde(length(min = 1, max = 255))]
+    #[garde(length(chars, min = 1, max = 255))]
     pub title: String,
-    #[garde(inner(length(max = 255)))]
+    #[garde(inner(length(chars, max = 255)))]
     #[schemars(length(max = 255))]
     pub description: Option<String>,
 }
@@ -196,11 +196,11 @@ pub struct ItemCreate {
 #[derive(Debug, Deserialize, Validate, JsonSchema)]
 pub struct ItemUpdate {
     #[serde(default, deserialize_with = "present")]
-    #[garde(inner(inner(length(min = 1, max = 255))))]
+    #[garde(inner(inner(length(chars, min = 1, max = 255))))]
     #[schemars(with = "Option<String>", length(min = 1, max = 255))]
     pub title: Option<Option<String>>,
     #[serde(default, deserialize_with = "present")]
-    #[garde(inner(inner(length(max = 255))))]
+    #[garde(inner(inner(length(chars, max = 255))))]
     #[schemars(with = "Option<String>", length(max = 255))]
     pub description: Option<Option<String>>,
 }

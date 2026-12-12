@@ -34,7 +34,7 @@ def sample(tmp_path_factory):
 
 def test_reference_models_keep_constraints(reference):
     models = reference["src/models.rs"]
-    assert "#[garde(length(min = 1, max = 50))]\n    pub name: String," in models
+    assert "#[garde(length(chars, min = 1, max = 50))]\n    pub name: String," in models
     assert "custom(gt_0_f64)" in models and '"exclusiveMinimum" = 0.0' in models
     assert "#[garde(inner(range(min = 0.0, max = 1000000000000000.0)))]" in models
     assert '#[serde(default = "my_items_query_limit_default")]' in models

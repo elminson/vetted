@@ -32,7 +32,7 @@ use vetted::{ApiRouter, Json, Path};
 
 #[derive(Deserialize, Validate, JsonSchema)]
 struct NewItem {
-    #[garde(length(min = 1, max = 50))]
+    #[garde(length(chars, min = 1, max = 50))]
     name: String,
     #[garde(range(min = 0.0, max = 1e9))]
     price: f64,
@@ -172,7 +172,7 @@ impl OperationInput for CurrentUser {
 | `Depends(fn)` | an extractor that implements `OperationInput` |
 | `HTTPException(404, ...)` | `HttpError` + `.response(404, "...")` |
 | `@app.post(..., status_code=201)` | return `Created<T>` (or `Status<201, T>`) |
-| `Field(min_length=1, le=100)` | `#[garde(length(min = 1), range(max = 100))]` |
+| `Field(min_length=1, le=100)` | `#[garde(length(chars, min = 1), range(max = 100))]` |
 | `/docs`, `/openapi.json` | same paths |
 
 To convert an existing app, run [fastapi2vetted](tools/fastapi2vetted) ([PyPI](https://pypi.org/project/fastapi2vetted/)). It generates the models, routes, auth extractors and form bodies. Then `port` has Claude Code write each handler's logic, keeping only the ports that pass your tests:

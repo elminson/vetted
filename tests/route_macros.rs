@@ -15,7 +15,7 @@ mod handlers {
 
     #[derive(Deserialize, Validate, JsonSchema)]
     pub struct NewItem {
-        #[garde(length(min = 1, max = 50))]
+        #[garde(length(chars, min = 1, max = 50))]
         name: String,
     }
 

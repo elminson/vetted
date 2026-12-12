@@ -50,7 +50,8 @@ def field_rules(app: App, ident: str, wire: str, rust: str, inner, optional: boo
 
     if "min_length" in found or "max_length" in found:
         bounds = ", ".join(f"{k[:3]} = {found[k]}" for k in ("min_length", "max_length") if k in found)
-        rules.append(f"length({bounds})")
+        mode = "chars, " if base == "String" else ""
+        rules.append(f"length({mode}{bounds})")
         if optional:
             hints.append(f"length({bounds})")
     if base in ("i64", "f64"):

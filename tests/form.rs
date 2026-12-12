@@ -11,9 +11,9 @@ use vetted::{ApiRouter, Form, Json};
 
 #[derive(Deserialize, Validate, JsonSchema)]
 struct Login {
-    #[garde(length(min = 1))]
+    #[garde(length(chars, min = 1))]
     username: String,
-    #[garde(length(min = 1))]
+    #[garde(length(chars, min = 1))]
     password: String,
     #[garde(inner(pattern(r"^password$")))]
     #[schemars(pattern(r"^password$"))]
