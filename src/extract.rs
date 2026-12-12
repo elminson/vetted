@@ -10,9 +10,13 @@ use axum::{
 };
 use bytes::Bytes;
 use garde::Validate;
+use schemars::JsonSchema;
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::error::{Loc, RequestValidationError};
+use crate::{
+    error::{Loc, RequestValidationError},
+    missing::{deserialize_error, pairs_as_object},
+};
 
 /// JSON request body, deserialized then validated with garde. Also a JSON response.
 #[derive(Debug, Clone, Copy, Default)]
@@ -43,7 +47,7 @@ where
 
 impl<T, S> FromRequest<S> for Json<T>
 where
-    T: DeserializeOwned + Validate,
+    T: DeserializeOwned + Validate + JsonSchema,
     T::Context: Default,
     S: Send + Sync,
 {
@@ -63,7 +67,8 @@ where
                 RequestValidationError::single("json_invalid", loc, "JSON decode error")
                     .into_response()
             } else {
-                RequestValidationError::from_serde("body", &err).into_response()
+                deserialize_error::<T, _>("body", &err, || serde_json::from_slice(&bytes).ok())
+                    .into_response()
             }
         })?;
         validated("body", value)
@@ -80,7 +85,7 @@ impl<T: Serialize> IntoResponse for Json<T> {
 
 impl<T, S> FromRequestParts<S> for Query<T>
 where
-    T: DeserializeOwned + Validate,
+    T: DeserializeOwned + Validate + JsonSchema,
     T::Context: Default,
     S: Send + Sync,
 {
@@ -89,15 +94,16 @@ where
     async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
         let raw = parts.uri.query().unwrap_or_default();
         let de = serde_urlencoded::Deserializer::new(form_urlencoded::parse(raw.as_bytes()));
-        let value: T = serde_path_to_error::deserialize(de)
-            .map_err(|err| RequestValidationError::from_serde("query", &err))?;
+        let value: T = serde_path_to_error::deserialize(de).map_err(|err| {
+            deserialize_error::<T, _>("query", &err, || Some(pairs_as_object(raw.as_bytes())))
+        })?;
         validated("query", value).map(Query)
     }
 }
 
 impl<T, S> FromRequest<S> for Form<T>
 where
-    T: DeserializeOwned + Validate,
+    T: DeserializeOwned + Validate + JsonSchema,
     T::Context: Default,
     S: Send + Sync,
 {
@@ -108,8 +114,10 @@ where
             .await
             .map_err(IntoResponse::into_response)?;
         let de = serde_urlencoded::Deserializer::new(form_urlencoded::parse(&bytes));
-        let value: T = serde_path_to_error::deserialize(de)
-            .map_err(|err| RequestValidationError::from_serde("body", &err).into_response())?;
+        let value: T = serde_path_to_error::deserialize(de).map_err(|err| {
+            deserialize_error::<T, _>("body", &err, || Some(pairs_as_object(&bytes)))
+                .into_response()
+        })?;
         validated("body", value)
             .map(Form)
             .map_err(IntoResponse::into_response)

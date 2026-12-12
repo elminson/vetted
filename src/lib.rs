@@ -2,6 +2,7 @@
 
 pub mod error;
 pub mod extract;
+mod missing;
 pub mod response;
 pub mod router;
 pub mod spec;

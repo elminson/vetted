@@ -132,7 +132,7 @@ impl IntoResponse for HttpError {
 }
 
 /// Splits `items[0].name` into `["items", 0, "name"]`; `.` alone means the root.
-fn parse_path(path: &str) -> Vec<Loc> {
+pub(crate) fn parse_path(path: &str) -> Vec<Loc> {
     let mut out = Vec::new();
     for part in path.split('.').filter(|p| !p.is_empty()) {
         let mut rest = part;

@@ -189,7 +189,7 @@ If a type is used as both input and output and its schema differs between the tw
 
 - garde's `inner(...)` and `custom(...)` rules are not seen by schemars. Repeat them with `#[schemars(...)]` so the spec matches; see `examples/items.rs`.
 - The error `type` is `value_error`, `missing` or `json_invalid`. Pydantic uses finer-grained types such as `string_too_short`.
-- When several required fields are missing, the 422 lists only the first. FastAPI lists them all.
+- A 422 lists every missing field, but only the first wrong-type field. FastAPI lists all errors at once.
 - No built-in per-request caching for dependencies yet.
 
 ## Performance
