@@ -1,6 +1,6 @@
 [package]
 name = "vetted"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.88"
 description = "FastAPI-style validation, 422 errors and OpenAPI 3.1 for axum, from one type definition"

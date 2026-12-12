@@ -14,7 +14,7 @@ vetted is on [crates.io](https://crates.io/crates/vetted). Add it with the deriv
 
 ```toml
 [dependencies]
-vetted = "0.2"
+vetted = "0.3"
 axum = "0.8"
 garde = { version = "0.23", features = ["derive"] }
 schemars = { version = "1", features = ["derive"] }
