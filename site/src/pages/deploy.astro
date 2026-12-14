@@ -1,0 +1,168 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Footer from "../components/Footer.astro";
+import Step from "../components/deploy/Step.astro";
+import Code from "../components/deploy/Code.astro";
+import Notes from "../components/deploy/Notes.astro";
+import { links } from "../data";
+import { deployCode as c, troubleshooting, flow } from "../deploy";
+---
+
+<Layout
+  title="Deploying a Rust app on GCP's free tier · vetted"
+  description="From git push to a running server: one release binary, one Docker image, one free e2-micro VM that redeploys itself."
+>
+  <header class="top grid">
+    <a class="mark" href={import.meta.env.BASE_URL}>vetted</a>
+    <nav aria-label="Pages">
+      <a href={import.meta.env.BASE_URL}>Home</a>
+      <a href={`${links.github}/tree/main/demo`}>demo/</a>
+      <a href={links.github}>GitHub</a>
+    </nav>
+  </header>
+
+  <main class="intro grid">
+    <h1>Deploying a Rust&nbsp;app on GCP's free&nbsp;tier</h1>
+    <p class="lede">
+      How the vetted demo goes from <code>git push</code> to a running server: one release binary, one Docker image,
+      one VM that redeploys itself. Every file shown is in the repo under <a href={`${links.github}/tree/main/demo`}><code>demo/</code></a>.
+    </p>
+    <div class="field">
+      <p class="field-label">The demo on a 1 GB e2-micro VM, under load</p>
+      <p><span class="figure">6,196</span><span class="unit">requests/s at 700 users</span></p>
+      <p><span class="figure">0</span><span class="unit">failed of ~400,000</span></p>
+    </div>
+  </main>
+
+  <Step n="01" title="Build a release binary">
+    <p>A Rust server ships as one compiled file. Debug builds are for development; always deploy <code>--release</code>.</p>
+    <Code code={c.build} />
+    <p>Three lines in <code>demo/Cargo.toml</code> trade a slower build for a smaller, faster binary:</p>
+    <Code code={c.profile} file="demo/Cargo.toml" />
+    <Notes
+      items={[
+        ["codegen-units = 1", "Compiles each crate as one unit, so the optimizer sees all of it."],
+        ["lto = \"thin\"", "Optimizes across crates at link time, at a fraction of full LTO's build cost."],
+        ["strip = true", "Drops debug symbols. Backtraces lose line numbers; the file gets much smaller."],
+        ["Where to build", "On the same OS family as the server, or inside Docker (step 03), so the binary's system libraries match."],
+      ]}
+    />
+  </Step>
+
+  <Step n="02" title="Read settings from the environment">
+    <p>The binary never hard-codes where it listens or where its data lives. Locally it falls back to safe defaults; in production the environment overrides them.</p>
+    <Code code={c.env} file="demo/src/main.rs" />
+    <table>
+      <thead><tr><th>Variable</th><th>Default on a laptop</th><th>Set in the image</th></tr></thead>
+      <tbody>
+        <tr><td><code>ADDR</code></td><td>127.0.0.1:18020, only this machine can connect</td><td>0.0.0.0:8080, reachable from outside the container</td></tr>
+        <tr><td><code>DATABASE_PATH</code></td><td>items.db in the working folder</td><td>/data/items.db, on a volume that survives redeploys</td></tr>
+      </tbody>
+    </table>
+  </Step>
+
+  <Step n="03" title="Package it in a Docker image">
+    <p>A two-stage build: the first stage has the whole Rust toolchain, the second has only the binary.</p>
+    <Code code={c.dockerfile} file="demo/Dockerfile" />
+    <Notes
+      items={[
+        ["Same Debian release twice", "Both stages are Debian trixie, so the glibc the binary was linked against is the one it runs on."],
+        ["COPY . . from the repo root", "The demo depends on vetted by path, so the build needs the whole repository."],
+        ["Only the binary moves", "Compilers, sources and caches stay in the build stage and never reach the server."],
+        ["VOLUME /data", "The SQLite file lives outside the container, so replacing the container keeps the data."],
+      ]}
+    />
+    <p>Try the image locally before any server sees it:</p>
+    <Code code={c.local} />
+  </Step>
+
+  <Step n="04" title="Publish the image from CI">
+    <p>Every push to <code>main</code> that changes the app builds the image in GitHub Actions and pushes it to GitHub's registry.</p>
+    <Code code={c.ci} file=".github/workflows/demo-image.yml" />
+    <Notes
+      items={[
+        ["Two tags per build", "latest is what the server runs; the commit tag is what you roll back to."],
+        ["No registry secret", "The job's own GITHUB_TOKEN with packages: write can push to ghcr.io."],
+      ]}
+    />
+  </Step>
+
+  <Step n="05" title="Prepare the server once">
+    <p>
+      GCP's free tier includes one e2-micro VM a month in us-west1, us-central1 or us-east1, with a 30 GB standard
+      disk. Other regions, bigger disks and outbound traffic past the free allowance are billed.
+    </p>
+    <Code code={c.vm} />
+    <p>On the fresh Debian VM, one command sets everything up. Pass the public half of a new SSH key made only for deploys:</p>
+    <Code code={c.install} file="demo/deploy/install.sh" />
+    <ul>
+      <li>Installs Docker, and the update script as a systemd unit, <code>vetted-demo-update.service</code>.</li>
+      <li>Creates a <code>vetted-deploy</code> user whose key can run exactly one command and gets no shell:</li>
+    </ul>
+    <Code code={c.key} />
+    <p>
+      If that key leaks, the worst it can do is redeploy the image you already published. Store the private key as the
+      repo secret <code>DEMO_SSH_KEY</code>, and the server as the variables <code>DEMO_HOST</code> and <code>DEMO_KNOWN_HOSTS</code>.
+    </p>
+  </Step>
+
+  <Step n="06" title="Redeploy, verify, roll back">
+    <ol class="flow">{flow.map((s) => <li>{s}</li>)}</ol>
+    <p>The server's update script replaces the container only when the image changed:</p>
+    <Code code={c.update} file="demo/deploy/update.sh" />
+    <p>Then CI refuses to go green until the app responds:</p>
+    <Code code={c.verify} />
+    <p>To roll back, run an older commit's image by hand. The next push to <code>main</code> deploys <code>latest</code> again.</p>
+    <Code code={c.rollback} />
+    <table>
+      <thead><tr><th>Symptom</th><th>Cause and fix</th></tr></thead>
+      <tbody>{troubleshooting.map(([s, f]) => <tr><td><code>{s}</code></td><td>{f}</td></tr>)}</tbody>
+    </table>
+  </Step>
+
+  <Footer />
+</Layout>
+
+<style>
+  .top { align-items: center; height: 72px; }
+  .mark { grid-column: 1 / 4; font-size: 24px; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
+  nav { grid-column: 6 / 13; display: flex; gap: clamp(16px, 2.4vw, 36px); font-size: 16px; font-weight: 600; }
+  nav a { text-decoration: none; }
+  nav a:hover { text-decoration: underline; text-decoration-color: var(--ink); }
+  .intro { padding-block: clamp(40px, 7vw, 96px) clamp(56px, 8vw, 112px); row-gap: 32px; }
+  h1 {
+    grid-column: 1 / 10;
+    font-size: clamp(48px, 8vw, 120px);
+    line-height: 0.92;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    font-variation-settings: "wdth" 75;
+  }
+  .lede { grid-column: 1 / 8; font-size: 20px; }
+  .field {
+    grid-column: 1 / -1;
+    background: var(--field);
+    padding: clamp(24px, 3vw, 40px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    align-items: end;
+  }
+  .field-label { font-weight: 700; align-self: start; }
+  .figure { display: block; font-size: clamp(44px, 5vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variation-settings: "wdth" 75; }
+  .unit { font-family: var(--mono); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th { text-align: left; font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--quiet); padding-bottom: 8px; border-bottom: var(--rule); }
+  td { padding: 12px 16px 12px 0; border-bottom: var(--hair); vertical-align: top; }
+  ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; border-top: var(--rule); counter-reset: s; }
+  .flow li { padding-top: 12px; font-size: 15px; counter-increment: s; }
+  .flow li::before { content: counter(s); display: block; font-family: var(--mono); font-size: 13px; color: var(--quiet); }
+  @media (max-width: 860px) {
+    h1, .lede { grid-column: 1 / -1; }
+    nav { grid-column: 4 / 13; justify-content: flex-end; }
+    .field { grid-template-columns: minmax(0, 1fr); }
+    .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    td code { white-space: normal; }
+  }
+</style>

@@ -1,0 +1,38 @@
+---
+/** A code block with an optional file name above it. */
+interface Props {
+  code: string;
+  file?: string;
+}
+const { code, file } = Astro.props;
+---
+
+<figure>
+  {file && <figcaption>{file}</figcaption>}
+  <pre><code>{code}</code></pre>
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+    min-width: 0;
+    border-top: var(--rule);
+    border-bottom: var(--hair);
+  }
+  figcaption {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--quiet);
+    padding-top: 12px;
+  }
+  pre {
+    padding-block: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  @media (max-width: 860px) {
+    pre {
+      font-size: 12.5px;
+    }
+  }
+</style>

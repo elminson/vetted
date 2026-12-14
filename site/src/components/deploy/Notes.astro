@@ -1,0 +1,42 @@
+---
+/** Short labeled notes in two columns. */
+interface Props {
+  items: [string, string][];
+}
+const { items } = Astro.props;
+---
+
+<dl>
+  {
+    items.map(([term, text]) => (
+      <div>
+        <dt>{term}</dt>
+        <dd>{text}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+  }
+  dt {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  dd {
+    margin: 4px 0 0;
+    font-size: 16px;
+    color: var(--quiet);
+  }
+  @media (max-width: 860px) {
+    dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

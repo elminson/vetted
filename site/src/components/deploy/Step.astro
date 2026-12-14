@@ -1,0 +1,56 @@
+---
+/** One numbered step of the deploy guide: number and title on the left, the slot on the right. */
+interface Props {
+  n: string;
+  title: string;
+}
+const { n, title } = Astro.props;
+const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+---
+
+<section id={id} aria-labelledby={`${id}-title`}>
+  <div class="grid">
+    <div class="head">
+      <span class="n">{n}</span>
+      <h2 id={`${id}-title`} class="title">{title}</h2>
+    </div>
+    <div class="body"><slot /></div>
+  </div>
+</section>
+
+<style>
+  .head {
+    grid-column: 1 / 5;
+    align-self: start;
+    position: sticky;
+    top: 24px;
+  }
+  .n {
+    display: block;
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--quiet);
+    margin-bottom: 12px;
+  }
+  .title {
+    font-size: clamp(30px, 3.2vw, 46px);
+    line-height: 1;
+  }
+  .body {
+    grid-column: 5 / 13;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+  @media (max-width: 860px) {
+    .head {
+      grid-column: 1 / -1;
+      position: static;
+      margin-bottom: 32px;
+    }
+    .body {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
